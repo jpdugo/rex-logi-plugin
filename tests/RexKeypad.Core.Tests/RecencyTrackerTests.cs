@@ -51,8 +51,9 @@ public class RecencyTrackerTests
         Assert.Equal(["a", "b"], Ids(Rank(tracker, I("a"), I("b"))));
     }
 
-    // Pressing a Recent key focuses the agent, so Rex turns its `done` into `idle`.
-    // Ranking must not read that as activity, or the pressed key would move.
+    // Pressing a Recent key on a finished agent marks it seen, so the plugin
+    // shows its `done` as `idle`. Ranking must not read that as activity, or
+    // the pressed key would move.
     [Theory]
     [InlineData("done", "idle")]
     [InlineData("idle", "done")]

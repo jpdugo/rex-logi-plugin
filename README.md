@@ -43,7 +43,7 @@ There are 27 keys in three groups, slots 1 to 9 in each.
 
 | Group | Shows | Press |
 |---|---|---|
-| Spaces (1–9) | The Nth window, counting every session in Rex's session order and then window order, with the most urgent status among its agents | Brings Rex forward and shows that window. |
+| Spaces (1–9) | The Nth window, counting every session in Rex's session order and then window order, with the most urgent status among its agents | Brings Rex forward on the window's agent that needs you: its first blocked agent, or else its first finished agent you have not opened yet. With neither, shows the window. |
 | Agents (1–9) | The Nth agent of all sessions, most urgent first | Brings Rex forward, shows the agent's session and window, and focuses its pane. |
 | Recent Agents (1–9) | The same agents, the one whose status changed last first | The same as an Agent key. |
 
@@ -54,10 +54,22 @@ when pressed.
 |---|---|
 | Red, filled | **blocked**: the agent is waiting for you, or ended in an error |
 | Amber, filled | **working** |
-| Green, filled | **done**: the agent finished and you have not looked at it yet |
-| Green, outline | **idle** |
+| Green, filled | **done**: the agent finished and you have not opened it from the keypad yet |
+| Green, outline | **idle**, or finished and already opened from the keypad |
 | Dark grey, dotted | nothing in this slot |
 | Dark red, dotted | **offline**: the Rex server cannot be reached |
+
+### Finished agents you have opened
+
+Rex keeps an agent `done` until its program reports something else; it does
+not know whether you have read the result. So the plugin remembers each
+finished agent you open with an Agent, Recent or Space key and shows it as
+idle, until the agent reports a new status. When it finishes again, its key is
+filled green again.
+
+A press counts only when Rex went to the agent. With the Rex app closed or
+Remote Control off, the key stays filled green. Opening an agent in Rex itself,
+with the mouse or keyboard, does not count: the plugin cannot see it.
 
 ### Which panes get a key
 
@@ -67,6 +79,8 @@ a plain shell, gets no Agent key; its window still gets a Space key.
 
 - The order is blocked, done, working, idle. Agents with the same status keep
   their place in Rex: session order, then window order, then pane order.
+- A finished agent you opened from the keypad sorts as idle, so pressing a
+  green filled Agent key moves that agent down the list.
 - A pane holding several status reports, such as an agent and a helper it
   started, shows the most urgent of them.
 - A state this plugin does not know shows as idle.
@@ -74,8 +88,9 @@ a plain shell, gets no Agent key; its window still gets a Space key.
   keys still reach the ones that were active most recently.
 
 The Recent keys move an agent up only when its status changes, never when you
-focus it, so a key does not move under the press that focused it. Looking at a
-finished agent turns its `done` into `idle`; that does not count as a change.
+focus it, so a key does not move under the press that focused it. Opening a
+finished agent from the keypad shows it as idle; that does not count as a
+change either.
 
 ### Labels
 
@@ -96,7 +111,8 @@ window only has the label Rex generated for it.
 
 A press still brings Rex forward and focuses its target inside the target's own
 session, but Rex keeps showing the session it was showing. So the keys reach
-only agents in that session. The log says once why Rex did not switch.
+only agents in that session, and a finished agent you press stays filled green.
+The log says once why Rex did not switch.
 
 ## Accepted limits
 
@@ -108,6 +124,9 @@ only agents in that session. The log says once why Rex did not switch.
   press goes to the Rex app on this Mac.
 - **A key acts on what the last poll saw**, up to a second ago. If the pane or
   window closed in the meantime, the press does nothing and is logged.
+- **Which finished agents you opened is kept in memory only.** Restarting the
+  Plugin Service forgets it, and so does a poll that misses the agent, such as
+  one where its session could not be read: its key is filled green again.
 
 ## Not yet verified live
 
@@ -130,6 +149,9 @@ on a keypad against a running Rex:
 - The Rex app closed with the server running: keys keeping their status, and a
   press opening Rex.
 - Loading next to the Herdr App plugin.
+- A press on a finished agent turning its key to an outline on the next poll,
+  and the key staying filled with Remote Control off.
+- A Space press landing on its window's blocked or finished pane.
 
 ## Troubleshooting
 

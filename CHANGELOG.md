@@ -15,7 +15,11 @@ All notable changes to this project are documented here. The format follows
   to Rex is an agent.
 - Recent Agent keys order the same agents by their latest status change.
 - Space keys show every window of every session with its most urgent agent
-  status.
+  status. A press goes to the window's blocked agent, or else to a finished
+  agent not yet opened, and shows the window when none needs you.
+- A finished agent opened from the keypad shows and sorts as idle until it
+  reports a new status, since Rex keeps it `done` until then. Only presses Rex
+  accepted count, and the plugin keeps this in memory only.
 - A press brings Rex forward, shows the target's session and window, and for
   an agent focuses its pane. Switching sessions needs Rex's Remote Control
   setting; without it a press still focuses inside the target's session.
