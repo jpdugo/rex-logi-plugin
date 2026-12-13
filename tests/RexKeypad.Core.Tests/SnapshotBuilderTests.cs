@@ -220,6 +220,33 @@ public class SnapshotBuilderTests
     }
 
     [Fact]
+    public void ASpaceNeedsItsBlockedAgentBeforeAFinishedOne()
+    {
+        var snapshot = Build(Session("sa", "a", Win("w1", "logs", Pane("d", "done"), Pane("b", "blocked"))));
+
+        Assert.Equal("b", Assert.Single(snapshot.Spaces).Attention?.BlockId);
+    }
+
+    [Fact]
+    public void ASpaceWithTwoFinishedAgentsNeedsTheFirstInRexOrder()
+    {
+        var snapshot = Build(Session("sa", "a", Win("w1", "logs", Pane("w", "working"), Pane("d1", "done"), Pane("d2", "done"))));
+
+        Assert.Equal("d1", Assert.Single(snapshot.Spaces).Attention?.BlockId);
+    }
+
+    [Fact]
+    public void ASpaceWhoseFinishedAgentIsSeenNeedsNothing()
+    {
+        var builder = new SnapshotBuilder();
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("d", "done"), Pane("w", "working"))));
+
+        MarkSeen(builder, builder.Build(state), "d");
+
+        Assert.Null(Assert.Single(builder.Build(state).Spaces).Attention);
+    }
+
+    [Fact]
     public void TenthAgentIsListedButHasNoKey()
     {
         var panes = Enumerable.Range(1, 10).Select(n => Pane($"p{n}", "working", title: $"agent {n}")).ToArray();

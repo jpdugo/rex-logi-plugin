@@ -35,12 +35,18 @@ public sealed partial class SnapshotBuilder
         };
     }
 
-    private static Space ToSpace(RexSession session, RexWindow window, IReadOnlyList<Agent> agents) => new()
+    private static Space ToSpace(RexSession session, RexWindow window, IReadOnlyList<Agent> agents)
     {
-        SessionId = session.SessionId,
-        WindowId = window.WindowId,
-        Name = GeneratedWindowLabel().IsMatch(window.Label) ? session.Label : window.Label,
-        Status = AgentSet.MostUrgent(
-            agents.Where(a => a.SessionId == session.SessionId && a.WindowId == window.WindowId).Select(a => a.Status)),
-    };
+        // In agent order: blocked before done, and Rex order within each. A
+        // seen agent is idle by now, so it never needs the user.
+        var inWindow = agents.Where(a => a.SessionId == session.SessionId && a.WindowId == window.WindowId).ToList();
+        return new()
+        {
+            SessionId = session.SessionId,
+            WindowId = window.WindowId,
+            Name = GeneratedWindowLabel().IsMatch(window.Label) ? session.Label : window.Label,
+            Status = AgentSet.MostUrgent(inWindow.Select(a => a.Status)),
+            Attention = inWindow.FirstOrDefault(a => a.Status is AgentStatus.Blocked or AgentStatus.Done),
+        };
+    }
 }

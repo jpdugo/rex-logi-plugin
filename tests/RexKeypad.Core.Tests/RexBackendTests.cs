@@ -63,6 +63,7 @@ public class RexBackendTests
     private const string AlphaSession = "session:01a00000-0000-7000-8000-000000000002";
     private const string AlphaWindow = "window:01a00000-0000-7000-8000-000000000003";
     private const string FixLoginBlock = "block:01a00000-0000-7000-8000-000000000004";
+    private const string WriteDocsBlock = "block:01a00000-0000-7000-8000-000000000010";
 
     [Fact]
     public async Task AnAcceptedPressOnAFinishedAgentShowsItIdleFromTheNextPoll()
@@ -151,14 +152,23 @@ public class RexBackendTests
     }
 
     [Fact]
-    public async Task ASpacePressFocusesItsWindowAndThenAsksTheAppToShowItsSession()
+    public async Task ASpacePressFocusesItsFinishedAgentAndThenOnlyItsWindow()
     {
         var rig = await Polled(ThreeSessions);
         rig.Runner.Reply(0, """{"revision":37}""").Reply(0, "");
 
         await rig.Tile("rex_space_3").Press()!;
+        await rig.Repoll(ThreeSessions);
 
-        Assert.Equal([FocusWindow(BetaSession, LogsWindow), Select(BetaSession, LogsWindow)], rig.Commands);
+        Assert.Equal([FocusBlock(BetaSession, WriteDocsBlock), Select(BetaSession, LogsWindow)], rig.Commands);
+        Assert.Equal("idle", rig.Tile("rex_space_3").Status);
+
+        // Nothing in the window needs the user any more, so the next press
+        // shows the window as it is.
+        rig.Runner.Reply(0, """{"revision":38}""").Reply(0, "");
+        await rig.Tile("rex_space_3").Press()!;
+
+        Assert.Equal([FocusWindow(BetaSession, LogsWindow), Select(BetaSession, LogsWindow)], rig.Commands.Skip(2));
     }
 
     [Fact]
@@ -172,7 +182,7 @@ public class RexBackendTests
         await rig.Tile("rex_space_4").Press()!;
 
         Assert.Equal(
-            [FocusBlock(GammaSession, BlockedBlock), FocusWindow(GammaSession, GammaWindow), Select(GammaSession, GammaWindow)],
+            [FocusBlock(GammaSession, BlockedBlock), FocusBlock(GammaSession, BlockedBlock), Select(GammaSession, GammaWindow)],
             rig.Commands);
         var error = Assert.Single(log.Errors);
         Assert.Contains("rex_agent_1", error);

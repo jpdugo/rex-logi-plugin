@@ -25,8 +25,11 @@ public sealed class RexBackend(RexCli cli, SnapshotBuilder builder, IWindowActiv
         return state is null ? null : builder.Build(state);
     }
 
-    public Task ShowSpaceAsync(Space space) =>
-        NavigateAsync(() => cli.FocusWindowAsync(space.SessionId, space.WindowId), space.SessionId, space.WindowId);
+    // A space whose window has an agent waiting for the user goes to that
+    // agent, as its agent key would; otherwise it shows the window.
+    public Task ShowSpaceAsync(Space space) => space.Attention is { } agent
+        ? FocusAgentAsync(agent)
+        : NavigateAsync(() => cli.FocusWindowAsync(space.SessionId, space.WindowId), space.SessionId, space.WindowId);
 
     public async Task FocusAgentAsync(Agent agent)
     {

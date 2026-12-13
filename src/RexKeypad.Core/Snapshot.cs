@@ -10,6 +10,10 @@ public sealed record Space
     public string Name { get; init; } = "";
     // The most urgent status among the window's agents; null when it has none.
     public string? Status { get; init; }
+    // The agent a press goes to: the window's first blocked agent in Rex
+    // order, or else its first finished agent the user has not seen. Null
+    // when none needs the user; a press then shows the window.
+    public Agent? Attention { get; init; }
 }
 
 // A pane whose program reports a status to Rex.
