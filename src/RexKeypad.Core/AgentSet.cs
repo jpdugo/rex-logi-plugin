@@ -17,9 +17,6 @@ public static class AgentSet
     public static string? MostUrgent(IEnumerable<string> statuses) =>
         statuses.OrderByDescending(Rank).FirstOrDefault();
 
-    // Every pane with a status record, most urgent first.
-    public static IReadOnlyList<Agent> Build(RexState state) => Order(Collect(state));
-
     // Most urgent first. OrderByDescending is stable, so ties keep the order
     // they are given in.
     public static IReadOnlyList<Agent> Order(IEnumerable<Agent> agents) =>
