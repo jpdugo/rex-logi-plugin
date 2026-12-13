@@ -24,3 +24,11 @@ All notable changes to this project are documented here. The format follows
 - Its own plugin name (`RexKeypad`) and key names (`rex_*`), so it loads next
   to the Herdr plugins. Key rendering, recency tracking and the poll loop are
   carried from the herdr TUI plugin (MIT).
+
+### Security
+
+- The release workflow builds and tests with a read-only token; only a
+  separate publish job, which runs no project code, can create the release.
+- Checkouts in CI and release no longer keep the token in `.git/config`.
+- GitHub Actions are pinned by commit SHA, and Dependabot proposes updates
+  for actions and NuGet packages.
