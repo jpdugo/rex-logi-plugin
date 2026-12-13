@@ -2,8 +2,9 @@ namespace RexKeypad;
 
 // Rex reports no time of a status change, so recency is tracked here: an item
 // moves to the front when its status changes. Merely focusing it is not
-// activity — keys would reorder under the press that focused them. Looking at a
-// finished agent turns its `done` into `idle`, so those two count as one status.
+// activity — keys would reorder under the press that focused them. A finished
+// agent opened from the keypad is shown `idle` instead of `done` (SeenAgents),
+// so those two count as one status.
 public sealed class RecencyTracker
 {
     private sealed class Entry(string status, int seq)

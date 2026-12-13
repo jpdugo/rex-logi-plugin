@@ -61,10 +61,10 @@ Rex is read and driven through its `rex` command only (`RexCli`), one process pe
   `~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`.
   No `REX_*` variable is needed; the default socket is used.
 - **A press is two calls.** `rex api call session.focus_block` (or `session.focus_window` for a
-  Space key) makes the target current inside its session. `rex -C <app client> do session.select`
-  then makes the Rex app show that session. Rex refuses the second one, with "not accepting
-  actions", while its Remote Control setting is off. This route needs no macOS Automation
-  permission, which AppleScript would.
+  Space key whose window has no agent waiting) makes the target current inside its session.
+  `rex -C <app client> do session.select` then makes the Rex app show that session. Rex refuses
+  the second one, with "not accepting actions", while its Remote Control setting is off. This
+  route needs no macOS Automation permission, which AppleScript would.
 
 Rex facts that shaped the reader: `rex.call` in a script returns nil for a refused call instead of
 raising; an empty Lua table prints as `{}`, not `[]`; `program_status` and `title` are block
@@ -87,13 +87,18 @@ Runtime flow:
 3. `RexBackend.GetSnapshotAsync` reads a `RexState` with `RexCli`, remembers the app client for
    presses, and hands the state to `SnapshotBuilder`. `AgentSet` keeps the panes with a status
    record, gives each the most urgent of its records and orders them blocked, done, working, idle;
-   ties keep Rex's order. `RecencyTracker` ranks the same agents for the Recent keys. A space is
-   one window of one session, with the most urgent status among its agents.
+   ties keep Rex's order. Before ordering, `SeenAgents` (held by `SnapshotBuilder`) turns each
+   finished agent the user opened from the keypad into `idle`, and drops the mark of any agent
+   that no longer reports `done` or is missing. `RecencyTracker` ranks the same agents for the
+   Recent keys. A space is one window of one session, with the most urgent status among its
+   agents and the agent a press goes to: its first blocked agent, else its first unseen `done`.
 4. A press goes `TileCommand.RunCommand` → `Tile.Press()`. Offline, every press only calls
    `BringWindowForwardAsync` (which runs `open -b` with the app's bundle id). Online, a press that
    acts brings Rex forward without awaiting it, then runs its two calls through one static
    `SemaphoreSlim` (`Tile.Enqueue`) so rapid taps run one after the other. With no app client in the
-   last poll (the Rex app is closed) the backend issues no call: the press has opened Rex.
+   last poll (the Rex app is closed) the backend issues no call: the press has opened Rex. A
+   press Rex accepted (app client present, focus and session switch both succeeded) on a `done`
+   agent marks it seen. A Space press with an agent waiting focuses that pane like an Agent key.
 
 Invariants to preserve:
 
@@ -109,8 +114,11 @@ Invariants to preserve:
   gave it, and a press uses them without reading Rex again. If the target closed since, Rex answers
   `not_found` and the press is logged and ends.
 - **Recent ordering changes only on agent status changes, never on focus** (`RecencyTracker`),
-  and `done` → `idle` (the user looked at it) is not a change, so keys don't reorder under the
-  press that focused them. The block id identifies an agent.
+  and `done` → `idle` (the user opened it from the keypad) is not a change, so keys don't reorder
+  under the press that focused them. The block id identifies an agent.
+- **Seen is the plugin's, not Rex's.** Rex keeps `done` until the program reports something
+  else. The plugin marks an agent seen only after a press Rex accepted, never a `blocked` one,
+  and only in memory.
 - **Offline has one cause: the server cannot be read.** A closed Rex app is not offline; the keys
   keep showing status.
 - **Polling never starts the Rex server.**

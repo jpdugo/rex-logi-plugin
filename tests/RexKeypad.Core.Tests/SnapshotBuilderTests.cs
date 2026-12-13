@@ -120,6 +120,132 @@ public class SnapshotBuilderTests
         Assert.Equal("blocked", next.Recent[0].Status);
     }
 
+    // Marks an agent of the last build as seen, as an accepted key press does.
+    private static void MarkSeen(SnapshotBuilder builder, Snapshot snapshot, string block) =>
+        builder.MarkSeen(snapshot.Agents.Single(a => a.BlockId == block));
+
+    [Fact]
+    public void ASeenFinishedAgentIsListedAsIdleBelowAWorkingOne()
+    {
+        var builder = new SnapshotBuilder();
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"), Pane("b", "working"))));
+
+        MarkSeen(builder, builder.Build(state), "a");
+        var next = builder.Build(state);
+
+        Assert.Equal([("b", "working"), ("a", "idle")], next.Agents.Select(a => (a.BlockId, a.Status)));
+    }
+
+    [Fact]
+    public void SeenAgentsSortAmongIdleOnesInRexOrder()
+    {
+        var builder = new SnapshotBuilder();
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("i", "idle"), Pane("d1", "done"), Pane("d2", "done"))));
+
+        var first = builder.Build(state);
+        MarkSeen(builder, first, "d2");
+        MarkSeen(builder, first, "d1");
+
+        Assert.Equal(["i", "d1", "d2"], builder.Build(state).Agents.Select(a => a.BlockId));
+    }
+
+    [Fact]
+    public void ASeenAgentThatReportsAnotherStatusIsFinishedAgainWhenItNextReportsDone()
+    {
+        var builder = new SnapshotBuilder();
+        RexState At(string status) => State(Session("sa", "a", Win("w1", "logs", Pane("a", status))));
+
+        MarkSeen(builder, builder.Build(At("done")), "a");
+        Assert.Equal("idle", Assert.Single(builder.Build(At("done")).Agents).Status);
+        builder.Build(At("working"));
+
+        Assert.Equal("done", Assert.Single(builder.Build(At("done")).Agents).Status);
+    }
+
+    [Fact]
+    public void ASeenAgentMissingFromOneReadLosesItsMark()
+    {
+        var builder = new SnapshotBuilder();
+        var with = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"))));
+
+        MarkSeen(builder, builder.Build(with), "a");
+        builder.Build(State(Session("sa", "a", Win("w1", "logs"))));
+
+        Assert.Equal("done", Assert.Single(builder.Build(with).Agents).Status);
+    }
+
+    [Theory]
+    [InlineData("blocked")]
+    [InlineData("working")]
+    public void PressingAnAgentThatIsNotFinishedMarksNothing(string status)
+    {
+        var builder = new SnapshotBuilder();
+        RexState At(string s) => State(Session("sa", "a", Win("w1", "logs", Pane("a", s))));
+
+        MarkSeen(builder, builder.Build(At(status)), "a");
+
+        Assert.Equal(status, Assert.Single(builder.Build(At(status)).Agents).Status);
+        Assert.Equal("done", Assert.Single(builder.Build(At("done")).Agents).Status);
+    }
+
+    [Fact]
+    public void AWindowWhoseOnlyFinishedAgentIsSeenIsIdle()
+    {
+        var builder = new SnapshotBuilder();
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"), Pane("b", "idle"))));
+
+        MarkSeen(builder, builder.Build(state), "a");
+
+        Assert.Equal("idle", Assert.Single(builder.Build(state).Spaces).Status);
+    }
+
+    [Fact]
+    public void MarkingAnAgentSeenDoesNotMoveItInRecentButItsNextStatusChangeDoes()
+    {
+        var builder = new SnapshotBuilder();
+        RexState At(string statusA, string statusC) => State(Session("sa", "a", Win("w1", "logs",
+            Pane("a", statusA), Pane("b", "idle"), Pane("c", statusC))));
+
+        builder.Build(At("working", "done"));
+        // a turns blocked and moves ahead of c.
+        var before = builder.Build(At("blocked", "done"));
+        Assert.Equal(["a", "c", "b"], before.Recent.Select(a => a.BlockId));
+
+        MarkSeen(builder, before, "c");
+        var seen = builder.Build(At("blocked", "done"));
+        Assert.Equal("idle", seen.Recent[1].Status);
+        Assert.Equal(["a", "c", "b"], seen.Recent.Select(a => a.BlockId));
+
+        Assert.Equal(["c", "a", "b"], builder.Build(At("blocked", "working")).Recent.Select(a => a.BlockId));
+    }
+
+    [Fact]
+    public void ASpaceNeedsItsBlockedAgentBeforeAFinishedOne()
+    {
+        var snapshot = Build(Session("sa", "a", Win("w1", "logs", Pane("d", "done"), Pane("b", "blocked"))));
+
+        Assert.Equal("b", Assert.Single(snapshot.Spaces).Attention?.BlockId);
+    }
+
+    [Fact]
+    public void ASpaceWithTwoFinishedAgentsNeedsTheFirstInRexOrder()
+    {
+        var snapshot = Build(Session("sa", "a", Win("w1", "logs", Pane("w", "working"), Pane("d1", "done"), Pane("d2", "done"))));
+
+        Assert.Equal("d1", Assert.Single(snapshot.Spaces).Attention?.BlockId);
+    }
+
+    [Fact]
+    public void ASpaceWhoseFinishedAgentIsSeenNeedsNothing()
+    {
+        var builder = new SnapshotBuilder();
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("d", "done"), Pane("w", "working"))));
+
+        MarkSeen(builder, builder.Build(state), "d");
+
+        Assert.Null(Assert.Single(builder.Build(state).Spaces).Attention);
+    }
+
     [Fact]
     public void TenthAgentIsListedButHasNoKey()
     {

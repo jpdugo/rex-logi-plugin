@@ -17,13 +17,25 @@ public class RexBackendTests
     private static readonly string ThreeSessions =
         File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "Fixtures", "snapshot-three-sessions.json"));
 
-    private sealed record Rig(FakeProcessRunner Runner, NoOpActivator Activator, IReadOnlyList<Tile> Tiles)
+    private sealed record Rig(FakeProcessRunner Runner, NoOpActivator Activator, IReadOnlyList<Tile> Tiles, Func<Task> Poll)
     {
         public Tile Tile(string name) => Tiles.Single(t => t.Name == name);
 
+        // The agent key that shows the agent with this title.
+        public Tile Agent(string title) => Tiles.Single(t => t.Name.StartsWith("rex_agent_") && t.Label == title);
+
         // What each press ran, without the options every call carries and
-        // without the poll's read.
-        public IEnumerable<string> Commands => Runner.Calls.Skip(1).Select(c => string.Join(' ', c.Arguments.Skip(3)));
+        // without the polls' reads.
+        public IEnumerable<string> Commands => Runner.Calls
+            .Where(c => !c.Arguments.Contains("-e"))
+            .Select(c => string.Join(' ', c.Arguments.Skip(3)));
+
+        // Reads the fixture again and applies it to the tiles.
+        public Task Repoll(string reply)
+        {
+            Runner.Reply(0, reply);
+            return Poll();
+        }
     }
 
     // One poll of the given reply, applied to the 27 tiles.
@@ -33,8 +45,10 @@ public class RexBackendTests
         var noOp = new NoOpActivator();
         var backend = new RexBackend(new RexCli(runner, path => path == Command, "/home/test"), new SnapshotBuilder(), activator ?? noOp);
         var tiles = Tile.CreateAll(backend);
-        new TileBoard(backend, tiles, _ => { }).Apply(await backend.GetSnapshotAsync());
-        return new Rig(runner, noOp, tiles);
+        var board = new TileBoard(backend, tiles, _ => { });
+        async Task Poll() => board.Apply(await backend.GetSnapshotAsync());
+        await Poll();
+        return new Rig(runner, noOp, tiles, Poll);
     }
 
     private static string FocusBlock(string session, string block) =>
@@ -45,6 +59,72 @@ public class RexBackendTests
 
     private static string Select(string session, string window) =>
         $"-C {Client} do session.select session_id={session} window_id={window}";
+
+    private const string AlphaSession = "session:01a00000-0000-7000-8000-000000000002";
+    private const string AlphaWindow = "window:01a00000-0000-7000-8000-000000000003";
+    private const string FixLoginBlock = "block:01a00000-0000-7000-8000-000000000004";
+    private const string WriteDocsBlock = "block:01a00000-0000-7000-8000-000000000010";
+
+    [Fact]
+    public async Task AnAcceptedPressOnAFinishedAgentShowsItIdleFromTheNextPoll()
+    {
+        var rig = await Polled(ThreeSessions);
+        Assert.Equal("done", rig.Agent("Fix login").Status);
+        rig.Runner.Reply(0, """{"revision":37}""").Reply(0, "");
+
+        await rig.Agent("Fix login").Press()!;
+        await rig.Repoll(ThreeSessions);
+
+        Assert.Equal([FocusBlock(AlphaSession, FixLoginBlock), Select(AlphaSession, AlphaWindow)], rig.Commands);
+        Assert.Equal("idle", rig.Agent("Fix login").Status);
+        Assert.Equal("idle", rig.Tile("rex_space_1").Status);
+    }
+
+    [Fact]
+    public async Task WithRemoteControlOffAPressedFinishedAgentStaysFinished()
+    {
+        var rig = await Polled(ThreeSessions);
+        rig.Runner.Reply(0, """{"revision":37}""").Reply(1, "", RemoteControlOff);
+        using var log = new LogCapture();
+
+        await rig.Agent("Fix login").Press()!;
+        await rig.Repoll(ThreeSessions);
+
+        Assert.Equal([FocusBlock(AlphaSession, FixLoginBlock), Select(AlphaSession, AlphaWindow)], rig.Commands);
+        Assert.Contains("Remote Control", Assert.Single(log.Warnings));
+        Assert.Equal("done", rig.Agent("Fix login").Status);
+    }
+
+    [Fact]
+    public async Task WithTheRexAppClosedAPressedFinishedAgentStaysFinished()
+    {
+        var appClosed = ThreeSessions.Replace("\"platform\": \"macos\"", "\"platform\": \"ios\"");
+        var rig = await Polled(appClosed);
+
+        await rig.Agent("Fix login").Press()!;
+        await rig.Repoll(appClosed);
+
+        Assert.Empty(rig.Commands);
+        Assert.Equal("done", rig.Agent("Fix login").Status);
+    }
+
+    [Fact]
+    public async Task ARefusedFocusMarksNothingAndTheNextPressRunsNormally()
+    {
+        var rig = await Polled(ThreeSessions);
+        rig.Runner.Reply(3, "", NotFound);
+        using var log = new LogCapture();
+
+        await rig.Agent("Fix login").Press()!;
+        await rig.Repoll(ThreeSessions);
+        Assert.Equal("done", rig.Agent("Fix login").Status);
+        Assert.Contains("code=not_found", Assert.Single(log.Errors));
+
+        rig.Runner.Reply(0, """{"revision":38}""").Reply(0, "");
+        await rig.Agent("Fix login").Press()!;
+        await rig.Repoll(ThreeSessions);
+        Assert.Equal("idle", rig.Agent("Fix login").Status);
+    }
 
     [Fact]
     public async Task ThePollShowsTheAgentsAndWindowsOfEverySession()
@@ -72,14 +152,23 @@ public class RexBackendTests
     }
 
     [Fact]
-    public async Task ASpacePressFocusesItsWindowAndThenAsksTheAppToShowItsSession()
+    public async Task ASpacePressFocusesItsFinishedAgentAndThenOnlyItsWindow()
     {
         var rig = await Polled(ThreeSessions);
         rig.Runner.Reply(0, """{"revision":37}""").Reply(0, "");
 
         await rig.Tile("rex_space_3").Press()!;
+        await rig.Repoll(ThreeSessions);
 
-        Assert.Equal([FocusWindow(BetaSession, LogsWindow), Select(BetaSession, LogsWindow)], rig.Commands);
+        Assert.Equal([FocusBlock(BetaSession, WriteDocsBlock), Select(BetaSession, LogsWindow)], rig.Commands);
+        Assert.Equal("idle", rig.Tile("rex_space_3").Status);
+
+        // Nothing in the window needs the user any more, so the next press
+        // shows the window as it is.
+        rig.Runner.Reply(0, """{"revision":38}""").Reply(0, "");
+        await rig.Tile("rex_space_3").Press()!;
+
+        Assert.Equal([FocusWindow(BetaSession, LogsWindow), Select(BetaSession, LogsWindow)], rig.Commands.Skip(2));
     }
 
     [Fact]
@@ -93,7 +182,7 @@ public class RexBackendTests
         await rig.Tile("rex_space_4").Press()!;
 
         Assert.Equal(
-            [FocusBlock(GammaSession, BlockedBlock), FocusWindow(GammaSession, GammaWindow), Select(GammaSession, GammaWindow)],
+            [FocusBlock(GammaSession, BlockedBlock), FocusBlock(GammaSession, BlockedBlock), Select(GammaSession, GammaWindow)],
             rig.Commands);
         var error = Assert.Single(log.Errors);
         Assert.Contains("rex_agent_1", error);
