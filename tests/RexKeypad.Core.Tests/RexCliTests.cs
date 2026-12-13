@@ -81,13 +81,14 @@ public class RexCliTests
     }
 
     [Fact]
-    public async Task TheAppClientIsTheConnectedMacOne()
+    public async Task TheAppClientIsTheConnectedOneOnThisMac()
     {
         var clients = """
             "app_clients": [
-                { "client_id": "client:phone", "connection_state": "connected", "platform": "ios" },
-                { "client_id": "client:gone", "connection_state": "lost", "platform": "macos" },
-                { "client_id": "client:mac", "connection_state": "connected", "platform": "macos" }
+                { "client_id": "client:phone", "connection_state": "connected", "platform": "ios", "principal_kind": "paired_device" },
+                { "client_id": "client:other-mac", "connection_state": "connected", "platform": "macos", "principal_kind": "tailscale" },
+                { "client_id": "client:gone", "connection_state": "lost", "platform": "macos", "principal_kind": "peer" },
+                { "client_id": "client:mac", "connection_state": "connected", "platform": "macos", "principal_kind": "peer" }
               ]
             """;
         var runner = new FakeProcessRunner()
@@ -183,6 +184,23 @@ public class RexCliTests
         Assert.Empty(runner.Calls);
         var warning = Assert.Single(log.Warnings);
         Assert.Contains(Command, warning);
+    }
+
+    [Fact]
+    public async Task ARexCommandThatAppearsLaterIsFoundOnTheNextRead()
+    {
+        var installed = false;
+        var runner = new FakeProcessRunner().Reply(0, ThreeSessions);
+        var cli = new RexCli(runner, path => installed && path == Command, Home);
+        using var log = new LogCapture();
+
+        Assert.Null(await cli.ReadAsync());
+        installed = true;
+        var state = await cli.ReadAsync();
+
+        Assert.NotNull(state);
+        Assert.Equal(Command, Assert.Single(runner.Calls).Path);
+        Assert.Single(log.Warnings);
     }
 
     [Fact]

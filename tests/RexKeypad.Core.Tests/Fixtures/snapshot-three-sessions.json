@@ -3,7 +3,8 @@
     {
       "client_id": "client:01a00000-0000-7000-8000-000000000001",
       "connection_state": "connected",
-      "platform": "macos"
+      "platform": "macos",
+      "principal_kind": "peer"
     }
   ],
   "sessions": [

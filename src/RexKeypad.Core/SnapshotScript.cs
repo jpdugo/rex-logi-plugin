@@ -44,6 +44,7 @@ public static class SnapshotScript
           out.app_clients[#out.app_clients + 1] = {
             client_id = c.client_id,
             platform = c.info and c.info.platform,
+            principal_kind = c.principal and c.principal.kind,
             connection_state = c.connection_state,
           }
         end

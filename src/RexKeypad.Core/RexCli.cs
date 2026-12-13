@@ -33,7 +33,7 @@ public sealed class RexCli(IProcessRunner runner, Func<string, bool>? fileExists
     private readonly string home = home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile);
     private readonly object commandLock = new();
     private string? commandPath;
-    private bool commandResolved;
+    private bool commandMissLogged;
     // The last problem logged, so a Rex that stays broken is logged once and
     // not on every poll. A good read clears it.
     private string? lastProblem;
@@ -113,16 +113,24 @@ public sealed class RexCli(IProcessRunner runner, Func<string, bool>? fileExists
         return runner.RunAsync(path, [.. BaseArguments, .. arguments], Timeout);
     }
 
-    // The poll loop and key presses both get here, so a lock guards it.
+    // The poll loop and key presses both get here, so a lock guards it. Only
+    // a found path is kept: Rex may be installed after the plugin loads, so a
+    // miss is checked again on the next call and logged once.
     private string? ResolveCommand()
     {
         lock (commandLock)
         {
-            if (commandResolved) return commandPath;
-            commandResolved = true;
+            if (commandPath is not null) return commandPath;
             var candidate = Path.Combine(home, CommandUnderHome);
-            if (fileExists(candidate)) commandPath = candidate;
-            else Log.Warning($"rex not found at {candidate}; the keys stay offline");
+            if (fileExists(candidate))
+            {
+                commandPath = candidate;
+            }
+            else if (!commandMissLogged)
+            {
+                commandMissLogged = true;
+                Log.Warning($"rex not found at {candidate}; the keys stay offline until it is there");
+            }
             return commandPath;
         }
     }
@@ -182,10 +190,13 @@ public sealed class RexCli(IProcessRunner runner, Func<string, bool>? fileExists
         }
     }
 
-    // A paired device is an app client too; presses go to the Rex app on this
-    // Mac. A client with no connection state counts as connected.
+    // A paired device and a Rex app on another Mac are app clients too;
+    // presses go to the Rex app on this Mac, the one connected through the
+    // local socket, which Rex reports as a `peer`. A client with no
+    // connection state counts as connected.
     private static string? AppClientIn(JsonElement root) => Items(root, "app_clients")
-        .Where(c => Text(c, "platform") == "macos" && Text(c, "connection_state") != "lost")
+        .Where(c => Text(c, "platform") == "macos" && Text(c, "principal_kind") == "peer"
+            && Text(c, "connection_state") != "lost")
         .Select(c => Text(c, "client_id"))
         .FirstOrDefault(id => !string.IsNullOrEmpty(id));
 }
