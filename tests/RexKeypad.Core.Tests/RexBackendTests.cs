@@ -109,7 +109,7 @@ public class RexBackendTests
         await rig.Tile("rex_agent_1").Press()!;
         await rig.Tile("rex_space_1").Press()!;
 
-        await rig.Activator.Activated;
+        Assert.True(rig.Activator.WaitForCount(2));
         Assert.Equal(2, rig.Activator.Count);
         Assert.Empty(rig.Commands);
     }
