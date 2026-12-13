@@ -25,7 +25,9 @@ CI=true dotnet run --project tools/Images -- icon                     # regenera
 ```
 
 - `logiplugintool` is a .NET global tool (`dotnet tool install --global LogiPluginTool`); it lives
-  in `~/.dotnet/tools`, which may not be on `PATH`.
+  in `~/.dotnet/tools`, which may not be on `PATH`. CI installs it through
+  `.github/scripts/install-logiplugintool.sh`, which checks a pinned SHA-512 first.
+- `global.json` pins the SDK (10.0.403, rolling forward to newer feature bands locally).
 - `TreatWarningsAsErrors` is on for every project (`Directory.Build.props`): analyzer warnings fail the build.
 - CI (`.github/workflows/ci.yml`) runs on Ubuntu: test, Release build, pack, verify. The Debug
   link/reload targets are skipped off macOS and when `CI=true`.

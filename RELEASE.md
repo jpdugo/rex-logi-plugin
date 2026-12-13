@@ -63,4 +63,10 @@ copyright line next to this one's.
 2. Move the Unreleased notes in `CHANGELOG.md` under the new version with today's date.
 3. `CI=true dotnet test RexKeypad.slnx`.
 4. Commit, tag `vX.Y.Z`, push the commit and the tag.
-5. Check the GitHub Release and its `RexKeypad_X.Y.Z.lplug4` asset.
+5. Check the GitHub Release and its `RexKeypad_X.Y.Z.lplug4` asset. Once the
+   repository is public, also check its provenance:
+   `gh attestation verify RexKeypad_X.Y.Z.lplug4 -R jpdugo/rex-logi-plugin`.
+
+A new LogiPluginTool version goes in `.github/scripts/install-logiplugintool.sh`,
+with its SHA-512 (the script says how to get it). A new .NET SDK goes in
+`global.json`; Dependabot proposes it.

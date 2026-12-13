@@ -1,8 +1,14 @@
 # Weekly update PRs for the pinned GitHub Actions (SHA pins keep their
-# version comment up to date) and the NuGet packages.
+# version comment up to date), the SDK in global.json and the NuGet packages.
+# LogiPluginTool is not covered: its version and hash live in
+# .github/scripts/install-logiplugintool.sh.
 version: 2
 updates:
   - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: dotnet-sdk
     directory: /
     schedule:
       interval: weekly

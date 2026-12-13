@@ -21,11 +21,11 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-dotnet@67a3573c9a986a3f9c594539f4ab511d57bb3ce9 # v4.3.1
         with:
-          dotnet-version: 10.0.x
+          global-json-file: global.json
       - run: dotnet restore RexKeypad.slnx --locked-mode
       - run: dotnet test RexKeypad.slnx --no-restore
       - run: dotnet build RexKeypad.slnx -c Release --no-restore
-      - run: dotnet tool install --global LogiPluginTool --version 6.4.2.3599
+      - run: .github/scripts/install-logiplugintool.sh
       - run: logiplugintool pack build/Release RexKeypad.lplug4
       - run: logiplugintool verify RexKeypad.lplug4
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
