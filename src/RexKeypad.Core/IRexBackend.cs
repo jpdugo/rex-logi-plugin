@@ -11,7 +11,8 @@ public interface IRexBackend
     // shows offline.
     Task<Snapshot?> GetSnapshotAsync();
 
-    // Makes Rex show the window.
+    // Makes Rex show the window, on its agent waiting for the user when it
+    // has one (Space.Attention).
     Task ShowSpaceAsync(Space space);
 
     // Makes Rex show the agent's window and focus its pane.
