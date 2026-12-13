@@ -1,14 +1,13 @@
 namespace RexKeypad;
 
-// Statuses are kept as strings: one the plugin does not know must reach the
-// keys, which show it as unknown, rather than fail to draw.
+// The four statuses a key shows for an agent. The reader maps anything else
+// Rex reports onto one of them.
 public static class AgentStatus
 {
     public const string Idle = "idle";
     public const string Working = "working";
     public const string Blocked = "blocked";
     public const string Done = "done";
-    public const string Unknown = "unknown";
 }
 
 // What a key shows besides an agent's status. `None`: nothing occupies the

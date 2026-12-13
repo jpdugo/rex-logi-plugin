@@ -6,19 +6,8 @@ public class TileFacesTests
     public void EveryKnownStatusHasItsOwnFace()
     {
         var images = TileFaces.KnownStatuses.Select(TileFaces.ImageFor).ToList();
-        Assert.Equal(7, images.Select(Convert.ToBase64String).Distinct().Count());
+        Assert.Equal(6, images.Select(Convert.ToBase64String).Distinct().Count());
         Assert.All(images, image => Assert.NotEmpty(image));
-    }
-
-    [Fact]
-    public void AStatusThePluginDoesNotKnowRendersAsUnknownAndIsReportedOnce()
-    {
-        using var log = new LogCapture();
-        Assert.Equal(TileFaces.ImageFor("unknown"), TileFaces.ImageFor("paused"));
-        Assert.Equal(TileFaces.ImageFor("unknown"), TileFaces.ImageFor("paused"));
-        TileFaces.StyleFor("paused");
-        var warning = Assert.Single(log.Warnings);
-        Assert.Contains("'paused'", warning);
     }
 
     [Fact]

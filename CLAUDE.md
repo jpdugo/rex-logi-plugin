@@ -99,7 +99,7 @@ Invariants to preserve:
   matched. They differ from the Herdr plugins' names so all of them load together. A new tile kind
   needs a matching icon set for slots 1–9 in both folders. The manifest name `RexKeypad` is
   permanent once published.
-- **Statuses are strings, not an enum.** The reader turns `error` into `blocked` and any state it
+- **The reader owns the status vocabulary.** It turns `error` into `blocked` and any state it
   does not know into `idle`, logging each new name once, so no other code sees them.
 - **A slot is a position.** Space N is the Nth window counting every session, and Agent N is the
   Nth agent of the ordered list. Each tile keeps the session, window and block ids the last poll

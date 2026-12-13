@@ -14,26 +14,15 @@ public static class TileFaces
         [AgentStatus.Working] = (new Rgb(240, 180, 0), RingStyle.Filled),
         [AgentStatus.Done] = (new Rgb(0, 200, 80), RingStyle.Filled),
         [AgentStatus.Idle] = (new Rgb(0, 120, 48), RingStyle.Outline),
-        [AgentStatus.Unknown] = (new Rgb(150, 150, 150), RingStyle.Outline),
         [TileStatus.None] = (new Rgb(70, 70, 70), RingStyle.Dotted),
         [TileStatus.Offline] = (new Rgb(140, 50, 50), RingStyle.Dotted),
     };
 
     public static IReadOnlyCollection<string> KnownStatuses => Styles.Keys;
 
-    // A status this plugin does not know falls back to the
-    // `unknown` tile. Each new name is reported once.
-    private static readonly ConcurrentDictionary<string, bool> WarnedStatuses = new();
-
-    public static (Rgb Rgb, RingStyle Style) StyleFor(string status)
-    {
-        if (Styles.TryGetValue(status, out var style)) return style;
-        if (WarnedStatuses.TryAdd(status, true))
-        {
-            Log.Warning($"Rex reported agent status '{status}', which this plugin does not know; showing it as unknown");
-        }
-        return Styles[AgentStatus.Unknown];
-    }
+    // The reader hands over only the four agent statuses, so every status a
+    // tile holds has a style.
+    public static (Rgb Rgb, RingStyle Style) StyleFor(string status) => Styles[status];
 
     private static readonly ConcurrentDictionary<string, byte[]> ImageCache = new();
 

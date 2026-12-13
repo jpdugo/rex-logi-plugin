@@ -5,8 +5,9 @@ namespace RexKeypad;
 //
 // `rex.call` returns nil for a call Rex refuses. A session that closed between
 // the list and its read is skipped, and a block that is not a terminal has no
-// status and no title. An empty Lua table prints as `{}`, so the reader takes
-// anything that is not a JSON array as an empty list.
+// status. Only a pane with a status gets a key, so only those have their title
+// read. An empty Lua table prints as `{}`, so the reader takes anything that
+// is not a JSON array as an empty list.
 public static class SnapshotScript
 {
     public const string Lua = """
@@ -29,7 +30,7 @@ public static class SnapshotScript
                   window.blocks[#window.blocks + 1] = {
                     block_id = b.block_id,
                     label = b.label,
-                    title = terminal(s.session_id, b.block_id, "title").title,
+                    title = #records > 0 and terminal(s.session_id, b.block_id, "title").title or nil,
                     records = records,
                   }
                 end
