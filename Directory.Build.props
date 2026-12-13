@@ -5,6 +5,9 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Each project commits a packages.lock.json; CI restores in locked mode,
+         so a package whose resolved version or content hash changes fails the build. -->
+    <RestorePackagesWithLockFile>true</RestorePackagesWithLockFile>
     <ManifestPath>$(MSBuildThisFileDirectory)package/metadata/LoupedeckPackage.yaml</ManifestPath>
     <!-- The plugin manifest is the one place the version is written down. -->
     <Version>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ManifestPath)')), '(?m)^version:\s*(\S+)').Groups[1].Value)</Version>

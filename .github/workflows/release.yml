@@ -34,8 +34,9 @@ jobs:
             echo "tag says ${GITHUB_REF_NAME#v}, LoupedeckPackage.yaml says $manifest" >&2
             exit 1
           fi
-      - run: dotnet test RexKeypad.slnx
-      - run: dotnet build RexKeypad.slnx -c Release
+      - run: dotnet restore RexKeypad.slnx --locked-mode
+      - run: dotnet test RexKeypad.slnx --no-restore
+      - run: dotnet build RexKeypad.slnx -c Release --no-restore
       - run: dotnet tool install --global LogiPluginTool --version 6.4.2.3599
       - run: logiplugintool pack build/Release "RexKeypad_${GITHUB_REF_NAME#v}.lplug4"
       - run: logiplugintool verify "RexKeypad_${GITHUB_REF_NAME#v}.lplug4"

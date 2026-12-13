@@ -32,3 +32,6 @@ All notable changes to this project are documented here. The format follows
 - Checkouts in CI and release no longer keep the token in `.git/config`.
 - GitHub Actions are pinned by commit SHA, and Dependabot proposes updates
   for actions and NuGet packages.
+- Every project commits a NuGet `packages.lock.json`, and CI and release
+  restore in locked mode, so a dependency that resolves to a different
+  version or content hash fails the build.
