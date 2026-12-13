@@ -16,8 +16,8 @@ copyright line next to this one's.
 - [ ] Once `fix/ci-hardening` is merged into `main`, turn on Settings →
       Actions → General → "Require actions to be pinned to a full-length
       commit SHA". Not before: `main`'s workflows still use `@v4` tags until then.
-- [ ] After the first Monday, check that Dependabot found the four projects
-      (Insights → Dependency graph → Dependabot).
+- [x] Dependabot found the four projects and regenerates their lock files
+      (first NuGet PR, #7).
 - [ ] Coexistence: the plugin loads next to the Herdr App plugin.
 - [ ] Hardware pass with Rex running: all three groups render, ring colours,
       labels, a status change reaching a key within two seconds, a press on an

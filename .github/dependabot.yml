@@ -16,6 +16,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The SDK major follows what the Logi Plugin Service runs; move it by hand.
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: nuget
     directory: /
     schedule:
