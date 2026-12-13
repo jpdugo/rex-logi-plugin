@@ -17,9 +17,17 @@ public static class AgentSet
     public static string? MostUrgent(IEnumerable<string> statuses) =>
         statuses.OrderByDescending(Rank).FirstOrDefault();
 
-    // Every pane with a status record, most urgent first. OrderByDescending is
-    // stable, so ties keep the order Rex lists them: session, window, pane.
-    public static IReadOnlyList<Agent> Build(RexState state) =>
+    // Every pane with a status record, most urgent first.
+    public static IReadOnlyList<Agent> Build(RexState state) => Order(Collect(state));
+
+    // Most urgent first. OrderByDescending is stable, so ties keep the order
+    // they are given in.
+    public static IReadOnlyList<Agent> Order(IEnumerable<Agent> agents) =>
+        agents.OrderByDescending(a => Rank(a.Status)).ToList();
+
+    // Every pane with a status record, in the order Rex lists them: session,
+    // window, pane.
+    public static IReadOnlyList<Agent> Collect(RexState state) =>
         state.Sessions
             .SelectMany(s => s.Windows.SelectMany(w => w.Panes.Select(p => (Session: s, Window: w, Pane: p))))
             .Where(x => x.Pane.Records.Count > 0)
@@ -31,7 +39,6 @@ public static class AgentSet
                 Status = MostUrgent(x.Pane.Records.Select(r => r.State))!,
                 Label = LabelOf(x.Session, x.Pane),
             })
-            .OrderByDescending(a => Rank(a.Status))
             .ToList();
 
     private static string LabelOf(RexSession session, RexPane pane)

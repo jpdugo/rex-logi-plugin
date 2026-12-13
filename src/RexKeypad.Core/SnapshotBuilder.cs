@@ -3,7 +3,8 @@ using System.Text.RegularExpressions;
 namespace RexKeypad;
 
 // Turns one read of the Rex state into the lists the tiles show. It keeps the
-// recency tracker so Recent carries across reads.
+// recency tracker so Recent carries across reads, and the finished agents the
+// user has seen, which it shows as idle.
 public sealed partial class SnapshotBuilder
 {
     // Rex names a window it was not given a name `Window` plus eight hex digits.
@@ -12,9 +13,17 @@ public sealed partial class SnapshotBuilder
 
     private readonly RecencyTracker recency = new();
 
+    private readonly SeenAgents seen = new();
+
+    // Called after a key press that Rex accepted opened the agent.
+    public void MarkSeen(Agent agent) => seen.Mark(agent);
+
     public Snapshot Build(RexState state)
     {
-        var agents = AgentSet.Build(state);
+        // A seen agent turns idle before ordering, so it sorts among idle
+        // agents in Rex order, and Recent sees no status change: it treats
+        // done and idle alike.
+        var agents = AgentSet.Order(seen.Apply(AgentSet.Collect(state)));
         var spaces = state.Sessions
             .SelectMany(s => s.Windows.Select(w => ToSpace(s, w, agents)))
             .ToList();
