@@ -35,6 +35,8 @@ All notable changes to this project are documented here. The format follows
 - Every project commits a NuGet `packages.lock.json`, and CI and release
   restore in locked mode, so a dependency that resolves to a different
   version or content hash fails the build.
+- Releases run one at a time, and Dependabot waits 7 days before proposing a
+  new version and groups NuGet updates into one PR.
 - `global.json` pins the .NET SDK that CI and release install, and CI
   installs LogiPluginTool only after checking the package's SHA-512.
 - Once the repository is public, every release carries a signed build

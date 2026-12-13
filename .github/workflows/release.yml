@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# One release at a time: a second tag waits for the first run instead of
+# racing it to create a release.
+concurrency:
+  group: release
+  cancel-in-progress: false
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -49,7 +55,7 @@ jobs:
           name: release-package
           path: RexKeypad_*.lplug4
           if-no-files-found: error
-          retention-days: 1
+          retention-days: 7
 
   publish:
     needs: build
