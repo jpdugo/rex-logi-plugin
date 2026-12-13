@@ -7,11 +7,11 @@ The keypad is meant to be read while you work in another application: the keys
 show the agents of all your Rex sessions as one list, whichever session Rex
 happens to show.
 
-This plugin is for **Rex**. It is the third of a family: the herdr **TUI** has
+This plugin is for **Rex**. The herdr **TUI** has its own,
 [herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin) by
-Niklas Berglund, and the Herdr desktop **app** has the Herdr App plugin. The
-three have different names and key names, so you can install them side by
-side. See [Acknowledgements](#acknowledgements) for what this one owes them.
+Niklas Berglund. The two have different names and key names, so you can
+install them side by side. See [Acknowledgements](#acknowledgements) for what
+this one owes it.
 
 ## Requirements
 
@@ -148,7 +148,6 @@ on a keypad against a running Rex:
   started again by the plugin, and a press opening Rex.
 - The Rex app closed with the server running: keys keeping their status, and a
   press opening Rex.
-- Loading next to the Herdr App plugin.
 
 ## Troubleshooting
 
@@ -172,18 +171,14 @@ See [CLAUDE.md](CLAUDE.md) for building from source and how the plugin works.
 
 ## Acknowledgements
 
-This plugin stands on two earlier ones.
-
-- **[herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin)
-  by Niklas Berglund**, the plugin for the herdr TUI, is where the design
-  comes from: a status ring per key, one key per slot, a board that polls and
-  redraws only what changed, and the rule that Recent keys reorder on status
-  changes and never on focus. The key rendering, the tile and board loop, the
-  recent-agents rule, the icons and the build setup are carried over from it
-  under its MIT license.
-- **The Herdr App plugin** by Juan P. Dugo, built on Niklas Berglund's, is the
-  code this repository started from. Its core was copied and cut down to what
-  Rex needs.
+This plugin stands on
+**[herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin) by
+Niklas Berglund**, the plugin for the herdr TUI. The design comes from it: a
+status ring per key, one key per slot, a board that polls and redraws only
+what changed, and the rule that Recent keys reorder on status changes and
+never on focus. The key rendering, the tile and board loop, the recent-agents
+rule, the icons and the build setup are carried over from it under its MIT
+license.
 
 What is new here is everything that talks to Rex: the single read per poll,
 the agent list across sessions, and the two-step press.
