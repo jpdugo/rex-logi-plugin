@@ -1,0 +1,31 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet test RexKeypad.slnx
+      - run: dotnet build RexKeypad.slnx -c Release
+      - run: dotnet tool install --global LogiPluginTool --version 6.4.2.3599
+      - run: logiplugintool pack build/Release RexKeypad.lplug4
+      - run: logiplugintool verify RexKeypad.lplug4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RexKeypad-lplug4
+          path: '*.lplug4'
