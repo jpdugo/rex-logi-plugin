@@ -7,6 +7,12 @@ The keypad is meant to be read while you work in another application: the keys
 show the agents of all your Rex sessions as one list, whichever session Rex
 happens to show.
 
+This plugin is for **Rex**. It is the third of a family: the herdr **TUI** has
+[herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin) by
+Niklas Berglund, and the Herdr desktop **app** has the Herdr App plugin. The
+three have different names and key names, so you can install them side by
+side. See [Acknowledgements](#acknowledgements) for what this one owes them.
+
 ## Requirements
 
 - macOS
@@ -27,6 +33,9 @@ happens to show.
    **Rex Keypad** actions onto keys. You do this once.
 
 The plugin needs no macOS permission prompt.
+
+Until the first release is published, build the package from source: see
+[CLAUDE.md](CLAUDE.md) for the commands.
 
 ## Keys
 
@@ -144,16 +153,31 @@ See [CLAUDE.md](CLAUDE.md) for building from source and how the plugin works.
 
 ## Acknowledgements
 
-This plugin is built from the Herdr App plugin, which in turn is built on
-[herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin) by
-Niklas Berglund, the plugin for the herdr TUI. The key rendering, the tile and
-board loop, the recent-agents rule, the icons and the build setup are carried
-over from it under its MIT license. What is new here is everything that talks
-to Rex.
+This plugin stands on two earlier ones.
+
+- **[herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin)
+  by Niklas Berglund**, the plugin for the herdr TUI, is where the design
+  comes from: a status ring per key, one key per slot, a board that polls and
+  redraws only what changed, and the rule that Recent keys reorder on status
+  changes and never on focus. The key rendering, the tile and board loop, the
+  recent-agents rule, the icons and the build setup are carried over from it
+  under its MIT license.
+- **The Herdr App plugin** by Juan P. Dugo, built on Niklas Berglund's, is the
+  code this repository started from. Its core was copied and cut down to what
+  Rex needs.
+
+What is new here is everything that talks to Rex: the single read per poll,
+the agent list across sessions, and the two-step press.
+
+[Rex](https://www.superlogical.com/rex) is made by Superlogical. The plugin
+uses only Rex's own `rex` command and ships no Rex code.
+
+The plugin is built with Logitech's Logi Actions SDK (`LogiPluginApi`).
 
 ## License
 
-[MIT](LICENSE). Parts of this plugin are carried from the herdr TUI plugin,
-also MIT licensed; `LICENSE` keeps its copyright line. Logitech, Logi and MX
-Keypad are trademarks of Logitech International S.A. This is an independent
-project, not affiliated with or endorsed by Logitech or the makers of Rex.
+[MIT](LICENSE). `LICENSE` keeps the copyright line of Niklas Berglund for the
+parts carried from the herdr TUI plugin, next to the line for the work added
+since. Logitech, Logi and MX Keypad are trademarks of Logitech International
+S.A. Rex is a product of Superlogical. This is an independent project, not
+affiliated with or endorsed by Logitech, Superlogical or the Herdr project.
