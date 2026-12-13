@@ -40,7 +40,7 @@ public static class SnapshotScript
             out.sessions[#out.sessions + 1] = session
           end
         end
-        for _, c in ipairs(rex.call("client.list", { kinds = { "app" } }).clients or {}) do
+        for _, c in ipairs((rex.call("client.list", { kinds = { "app" } }) or {}).clients or {}) do
           out.app_clients[#out.app_clients + 1] = {
             client_id = c.client_id,
             platform = c.info and c.info.platform,

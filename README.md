@@ -111,6 +111,11 @@ on a keypad against a running Rex:
   Remote Control on.
 - The message Rex gives with Remote Control off. It was on while the plugin
   was written, so the refusal is recognised from the text Rex printed earlier.
+- A second Rex app connected to the same server from another Mac: a press
+  going to the Rex app on this Mac. Only one app was connected while the
+  plugin was written.
+- Rex installed after the plugin loaded: the keys coming back without
+  restarting the Plugin Service.
 - The Rex server stopped: every key reading `offline`, the server not being
   started again by the plugin, and a press opening Rex.
 - The Rex app closed with the server running: keys keeping their status, and a

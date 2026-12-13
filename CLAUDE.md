@@ -66,7 +66,8 @@ Rex is read and driven through its `rex` command only (`RexCli`), one process pe
 
 Rex facts that shaped the reader: `rex.call` in a script returns nil for a refused call instead of
 raising; an empty Lua table prints as `{}`, not `[]`; `program_status` and `title` are block
-methods that need `session_id` and `block_id` in their arguments; a status record's `updated_at`
+methods that need `session_id` and `block_id` in their arguments; the Rex app on this Mac is the app client whose
+`principal.kind` is `peer` (the local socket), which is the only one presses go to; a status record's `updated_at`
 changes with its message, so it cannot stand for the time of a status change.
 
 Runtime flow:
