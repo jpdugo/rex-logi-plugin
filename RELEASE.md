@@ -2,28 +2,25 @@
 
 Open items, then the steps for every release. Tick items off as they are done.
 
-This plugin started from the Herdr App plugin, itself started from the herdr
-TUI plugin ([herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin),
-MIT). Parts of its code are carried over; `LICENSE` keeps that project's
+This plugin started from the herdr TUI plugin
+([herdr-logi-plugin](https://github.com/niklasberglund/herdr-logi-plugin), MIT). Parts of its code are carried over; `LICENSE` keeps that project's
 copyright line next to this one's.
 
 ## Before 0.1.0
 
-- [ ] Create `github.com/jpdugo/rex-logi-plugin` and add it as the remote. The
+- [x] Create `github.com/jpdugo/rex-logi-plugin` and add it as the remote. The
       manifest and README URLs match that name.
-- [ ] Push; CI passes on GitHub. Watch the first run for `NU1004`: the lock
+- [x] Push; CI passes on GitHub. Watch the first run for `NU1004`: the lock
       files were made on macOS; if Ubuntu disagrees, regenerate them there.
-- [ ] Once `fix/ci-hardening` is merged into `main`, turn on Settings →
-      Actions → General → "Require actions to be pinned to a full-length
-      commit SHA". Not before: `main`'s workflows still use `@v4` tags until then.
+- [ ] Turn on Settings → Actions → General → "Require actions to be pinned to
+      a full-length commit SHA". Every workflow on `main` is pinned by SHA now.
 - [x] Dependabot found the four projects and regenerates their lock files
       (first NuGet PR, #7).
-- [ ] Coexistence: the plugin loads next to the Herdr App plugin.
-- [ ] Hardware pass with Rex running: all three groups render, ring colours,
+- [x] Hardware pass with Rex running: all three groups render, ring colours,
       labels, a status change reaching a key within two seconds, a press on an
       agent in another session with Remote Control on and off, the offline ring
       with the server stopped, and a press with the Rex app closed.
-- [ ] Clear the README's "Not yet verified live" list, or record what stays
+- [x] Clear the README's "Not yet verified live" list, or record what stays
       unverified as a known limit.
 - [ ] Date the changelog entry, tag `v0.1.0` and release it with
       `RexKeypad_0.1.0.lplug4` attached.
