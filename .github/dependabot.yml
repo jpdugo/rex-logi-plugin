@@ -1,0 +1,27 @@
+# Weekly update PRs for the pinned GitHub Actions (SHA pins keep their
+# version comment up to date), the SDK in global.json and the NuGet packages.
+# LogiPluginTool is not covered: its version and hash live in
+# .github/scripts/install-logiplugintool.sh.
+# A cooldown skips versions younger than 7 days, the window in which a
+# hijacked release is usually caught and pulled. NuGet bumps come as one PR.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    cooldown:
+      default-days: 7
+  - package-ecosystem: dotnet-sdk
+    directory: /
+    schedule:
+      interval: weekly
+  - package-ecosystem: nuget
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      nuget:
+        patterns: ["*"]
+    cooldown:
+      default-days: 7

@@ -11,7 +11,13 @@ copyright line next to this one's.
 
 - [ ] Create `github.com/jpdugo/rex-logi-plugin` and add it as the remote. The
       manifest and README URLs match that name.
-- [ ] Push; CI passes on GitHub.
+- [ ] Push; CI passes on GitHub. Watch the first run for `NU1004`: the lock
+      files were made on macOS; if Ubuntu disagrees, regenerate them there.
+- [ ] Once `fix/ci-hardening` is merged into `main`, turn on Settings →
+      Actions → General → "Require actions to be pinned to a full-length
+      commit SHA". Not before: `main`'s workflows still use `@v4` tags until then.
+- [ ] After the first Monday, check that Dependabot found the four projects
+      (Insights → Dependency graph → Dependabot).
 - [ ] Coexistence: the plugin loads next to the Herdr App plugin.
 - [ ] Hardware pass with Rex running: all three groups render, ring colours,
       labels, a status change reaching a key within two seconds, a press on an
@@ -63,4 +69,19 @@ copyright line next to this one's.
 2. Move the Unreleased notes in `CHANGELOG.md` under the new version with today's date.
 3. `CI=true dotnet test RexKeypad.slnx`.
 4. Commit, tag `vX.Y.Z`, push the commit and the tag.
-5. Check the GitHub Release and its `RexKeypad_X.Y.Z.lplug4` asset.
+5. Check the GitHub Release and its `RexKeypad_X.Y.Z.lplug4` asset. Once the
+   repository is public, also check its provenance:
+   `gh attestation verify RexKeypad_X.Y.Z.lplug4 -R jpdugo/rex-logi-plugin`.
+
+If `publish` fails, the built package stays as an artifact for 7 days, so
+"Re-run failed jobs" works within that time. After it, use "Re-run all jobs",
+which builds again from the tag.
+
+When the repository goes public, add a tag ruleset so only you can create
+`v*` tags, and a protected `release` environment with you as required
+reviewer on the `publish` job. Neither is available to private repos on the
+free plan.
+
+A new LogiPluginTool version goes in `.github/scripts/install-logiplugintool.sh`,
+with its SHA-512 (the script says how to get it). A new .NET SDK goes in
+`global.json`; Dependabot proposes it.

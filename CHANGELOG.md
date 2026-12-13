@@ -24,3 +24,21 @@ All notable changes to this project are documented here. The format follows
 - Its own plugin name (`RexKeypad`) and key names (`rex_*`), so it loads next
   to the Herdr plugins. Key rendering, recency tracking and the poll loop are
   carried from the herdr TUI plugin (MIT).
+
+### Security
+
+- The release workflow builds and tests with a read-only token; only a
+  separate publish job, which runs no project code, can create the release.
+- Checkouts in CI and release no longer keep the token in `.git/config`.
+- GitHub Actions are pinned by commit SHA, and Dependabot proposes updates
+  for actions and NuGet packages.
+- Every project commits a NuGet `packages.lock.json`, and CI and release
+  restore in locked mode, so a dependency that resolves to a different
+  version or content hash fails the build.
+- Releases run one at a time, and Dependabot waits 7 days before proposing a
+  new version and groups NuGet updates into one PR.
+- `global.json` pins the .NET SDK that CI and release install, and CI
+  installs LogiPluginTool only after checking the package's SHA-512.
+- Once the repository is public, every release carries a signed build
+  provenance attestation; check a download with
+  `gh attestation verify RexKeypad_X.Y.Z.lplug4 -R jpdugo/rex-logi-plugin`.
