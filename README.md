@@ -130,24 +130,12 @@ The log says once why Rex did not switch.
 
 ## Not yet verified live
 
-These behaviours are built and covered by tests, but have not yet been checked
-on a keypad against a running Rex:
+This behaviour is built and covered by tests, but has not yet been checked on
+a keypad against a running Rex:
 
-- A status change reaching a key within two seconds, with another application
-  in front.
-- A press on an Agent key for an agent in a session Rex is not showing, with
-  Remote Control on.
-- The message Rex gives with Remote Control off. It was on while the plugin
-  was written, so the refusal is recognised from the text Rex printed earlier.
 - A second Rex app connected to the same server from another Mac: a press
   going to the Rex app on this Mac. Only one app was connected while the
   plugin was written.
-- Rex installed after the plugin loaded: the keys coming back without
-  restarting the Plugin Service.
-- The Rex server stopped: every key reading `offline`, the server not being
-  started again by the plugin, and a press opening Rex.
-- The Rex app closed with the server running: keys keeping their status, and a
-  press opening Rex.
 
 ## Troubleshooting
 
