@@ -1,0 +1,126 @@
+{
+  "app_clients": [
+    {
+      "client_id": "client:01a00000-0000-7000-8000-000000000001",
+      "connection_state": "connected",
+      "platform": "macos"
+    }
+  ],
+  "sessions": [
+    {
+      "label": "alpha",
+      "session_id": "session:01a00000-0000-7000-8000-000000000002",
+      "windows": [
+        {
+          "blocks": [
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000004",
+              "label": "shell",
+              "records": [
+                {
+                  "state": "done"
+                }
+              ],
+              "title": "Fix login"
+            },
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000005",
+              "label": "notes.md",
+              "records": [
+                {
+                  "state": "idle"
+                },
+                {
+                  "id": "leaf/reader",
+                  "state": "idle"
+                }
+              ],
+              "title": "notes"
+            }
+          ],
+          "label": "Window ef38621d",
+          "window_id": "window:01a00000-0000-7000-8000-000000000003"
+        }
+      ]
+    },
+    {
+      "label": "beta",
+      "session_id": "session:01a00000-0000-7000-8000-000000000006",
+      "windows": [
+        {
+          "blocks": [
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000008",
+              "label": "shell",
+              "records": [
+                {
+                  "state": "done"
+                }
+              ],
+              "title": "Review API"
+            }
+          ],
+          "label": "Window f8d3e745",
+          "window_id": "window:01a00000-0000-7000-8000-000000000007"
+        },
+        {
+          "blocks": [
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000010",
+              "label": "shell",
+              "records": [
+                {
+                  "state": "done"
+                }
+              ],
+              "title": "Write docs"
+            },
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000015",
+              "label": "shell",
+              "records": {}
+            }
+          ],
+          "label": "logs",
+          "window_id": "window:01a00000-0000-7000-8000-000000000009"
+        }
+      ]
+    },
+    {
+      "label": "gamma",
+      "session_id": "session:01a00000-0000-7000-8000-000000000011",
+      "windows": [
+        {
+          "blocks": [
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000013",
+              "label": "shell",
+              "records": [
+                {
+                  "state": "blocked"
+                }
+              ],
+              "title": "Run tests"
+            },
+            {
+              "block_id": "block:01a00000-0000-7000-8000-000000000014",
+              "label": "shell",
+              "records": [
+                {
+                  "state": "idle"
+                },
+                {
+                  "id": "leaf/reader",
+                  "state": "idle"
+                }
+              ],
+              "title": "Plan release"
+            }
+          ],
+          "label": "Window d340e373",
+          "window_id": "window:01a00000-0000-7000-8000-000000000012"
+        }
+      ]
+    }
+  ]
+}
