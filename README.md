@@ -149,9 +149,6 @@ on a keypad against a running Rex:
 - The Rex app closed with the server running: keys keeping their status, and a
   press opening Rex.
 - Loading next to the Herdr App plugin.
-- A press on a finished agent turning its key to an outline on the next poll,
-  and the key staying filled with Remote Control off.
-- A Space press landing on its window's blocked or finished pane.
 
 ## Troubleshooting
 
