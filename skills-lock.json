@@ -1,0 +1,12 @@
+{
+  "skills": {
+    "mx-keypad-claude-code-codex": {
+      "commit": "f98560af8d7e60cbe95923b33aafa6e101d0a86e",
+      "computedHash": "30ab4b81d963ba60b54f82c0c8e1f9fc172023676f84ce2a82be030d9a9d3aaf",
+      "skillPath": "skills/mx-keypad-claude-code-codex/SKILL.md",
+      "source": "Shivak11/mx-keypad-claude-code-codex",
+      "sourceType": "github"
+    }
+  },
+  "version": 2
+}

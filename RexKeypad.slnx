@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/RexKeypad.Core/RexKeypad.Core.csproj" />
+    <Project Path="src/RexKeypadPlugin/RexKeypadPlugin.csproj" />
+  </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Images/Images.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/RexKeypad.Core.Tests/RexKeypad.Core.Tests.csproj" />
+  </Folder>
+</Solution>

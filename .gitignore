@@ -1,0 +1,7 @@
+bin/
+obj/
+build/
+*.lplug4
+.DS_Store
+.idea/
+.context/compound-engineering/

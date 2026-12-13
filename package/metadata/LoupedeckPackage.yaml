@@ -1,0 +1,48 @@
+# Plugin manifest. Field reference:
+# https://logitech.github.io/actions-sdk-docs/csharp/tutorial/plugin-structure/
+type: plugin4
+
+# Immutable identifier once published to the marketplace. Also names the log
+# file (RexKeypad.log) and the reload deep link (loupedeck://plugin/RexKeypad/reload).
+name: RexKeypad
+displayName: Rex Keypad
+description: Live status tiles and one-press focus for the coding agents and windows of every Rex session on the MX Keypad.
+
+# The plugin's only version number: the build reads it from here.
+version: 0.1.0
+
+author: Juan P. Dugo
+copyright: Copyright © 2026 Juan P. Dugo
+# LogiPluginApi 6.4 targets .NET 10, which the Plugin Service runs from 6.4.
+minimumLoupedeckVersion: 6.4
+
+pluginFileName: RexKeypadPlugin.dll
+
+# macOS only: the plugin raises the Rex app with `open -b` and reads Rex
+# through its local `rex` command. The marketplace reads the commented-out
+# Windows folder line below as "Windows unsupported" (confirmed by Logitech);
+# without it the plugin is listed for Windows too. Keep it verbatim, and don't
+# name that key anywhere else in this file.
+
+# Location of plugin files on Windows (relative to the plugin base directory).
+# This parameter is required to support Windows.
+#pluginFolderWin: bin
+
+# Location of plugin files on macOS (relative to the plugin base directory).
+# This parameter is required to support Mac.
+pluginFolderMac: bin
+
+# The MX Keypad is the MX Creative Keypad hardware (USB 046d:c354) relaunched
+# for developers; the Plugin Service knows it as MxCreativeKeypad.
+# LoupedeckCtFamily covers the Loupedeck CT, Live and Live S, and the Razer
+# Stream Controller. Only tested on Live S so far.
+supportedDevices:
+    - MxCreativeKeypad
+    - LoupedeckCtFamily
+
+pluginCapabilities:
+
+license: MIT
+licenseUrl: https://github.com/jpdugo/rex-logi-plugin/blob/main/LICENSE
+supportPageUrl: https://github.com/jpdugo/rex-logi-plugin/issues
+homePageUrl: https://github.com/jpdugo/rex-logi-plugin

@@ -1,0 +1,13 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Everything that does not need the Logi Plugin API, so the tests can use
+       it without the Plugin Service. -->
+  <PropertyGroup>
+    <RootNamespace>RexKeypad</RootNamespace>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="RexKeypad.Core.Tests" />
+  </ItemGroup>
+
+</Project>
