@@ -34,6 +34,8 @@ CI=true dotnet run --project tools/Images -- icon                     # regenera
 - Dev link and an installed `.lplug4` cannot coexist ("plugin 'RexKeypad' is already loaded"). If a
   reload does not take, `killall LogiPluginService`.
 - Plugin log: `~/Library/Application Support/Logi/LogiPluginService/Logs/plugin_logs/RexKeypad.log`.
+- `docs/solutions/`: documented solutions to past problems (build errors, CI), by category with YAML
+  frontmatter (`module`, `tags`, `problem_type`); relevant when debugging in documented areas.
 - Use the `mx-keypad-claude-code-codex` skill for SDK and device knowledge.
 
 ## Architecture
