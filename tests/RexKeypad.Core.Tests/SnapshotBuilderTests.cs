@@ -352,6 +352,25 @@ public class SnapshotBuilderTests
         Assert.Equal(["a", "c", "b"], seen.Recent.Select(a => a.BlockId));
     }
 
+    private sealed class BrokenReceipts : ISeenReceipts
+    {
+        public IReadOnlyCollection<string> SeenAmong(IReadOnlyList<Agent> finished) => throw new InvalidOperationException("boom");
+    }
+
+    [Fact]
+    public void AReceiptSourceThatThrowsLeavesTheSnapshotBuiltAndIsLoggedOnceWhileItRepeats()
+    {
+        var builder = new SnapshotBuilder(new BrokenReceipts());
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"))));
+        using var log = new LogCapture();
+
+        builder.Build(state);
+        var snapshot = builder.Build(state);
+
+        Assert.Equal("done", Assert.Single(snapshot.Agents).Status);
+        Assert.Contains("boom", Assert.Single(log.Errors));
+    }
+
     // The whole chain on the captured files: Rex's reply, the app's
     // preferences, and the keys' list.
     [Fact]

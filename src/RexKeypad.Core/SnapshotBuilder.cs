@@ -17,6 +17,7 @@ public sealed partial class SnapshotBuilder(ISeenReceipts? receipts = null)
 
     // Without one, only key presses mark agents seen.
     private readonly ISeenReceipts receipts = receipts ?? new NoReceipts();
+    private string? receiptsFailure;
 
     // Called after a key press that Rex accepted opened the agent.
     public void MarkSeen(Agent agent) => seen.Mark(agent);
@@ -47,8 +48,18 @@ public sealed partial class SnapshotBuilder(ISeenReceipts? receipts = null)
     {
         var unseen = seen.Unseen(reported);
         if (unseen.Count == 0) return;
-        var inRex = receipts.SeenAmong(unseen);
-        foreach (var agent in unseen.Where(a => inRex.Contains(a.BlockId))) seen.Mark(agent);
+        try
+        {
+            var inRex = receipts.SeenAmong(unseen);
+            foreach (var agent in unseen.Where(a => inRex.Contains(a.BlockId))) seen.Mark(agent);
+            receiptsFailure = null;
+        }
+        catch (Exception e)
+        {
+            // The keys still show what Rex reports; only key presses mark.
+            if (e.Message != receiptsFailure) Log.Error($"Could not ask which finished agents were seen in Rex: {e.Message}");
+            receiptsFailure = e.Message;
+        }
     }
 
     private sealed class NoReceipts : ISeenReceipts

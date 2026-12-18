@@ -109,6 +109,32 @@ public class SeenReceiptsTests
         Assert.Equal(2, file.Reads);
     }
 
+    // The builder asks again about an agent it already matched only when the
+    // mark was lost, as after a poll that missed the agent.
+    [Fact]
+    public void AnAgentThatMatchedIsLookedUpAgainWhenItIsAskedAboutAgain()
+    {
+        var file = new FakeFile();
+        var receipts = file.Receipts();
+
+        Assert.Equal([Block], receipts.SeenAmong([Done(Block, DoneAt)]));
+        Assert.Equal([Block], receipts.SeenAmong([Done(Block, DoneAt)]));
+    }
+
+    [Fact]
+    public void FinishedAgentsRexGaveNoTimeForAreLoggedOnceAndTheFileIsNotTouched()
+    {
+        var file = new FakeFile();
+        var receipts = file.Receipts();
+        using var log = new LogCapture();
+
+        Assert.Empty(receipts.SeenAmong([Done(Block, at: null)]));
+        Assert.Empty(receipts.SeenAmong([Done(Block, at: null)]));
+
+        Assert.Contains("no time", Assert.Single(log.Warnings));
+        Assert.Equal((0, 0), (file.Stamps, file.Reads));
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]

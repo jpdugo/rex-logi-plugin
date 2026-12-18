@@ -50,7 +50,6 @@ public sealed class RexAppReceipts(
 
     private FileStamp? lastStamp;
     private HashSet<Finished> lastAsked = [];
-    // The last problem logged, so a file that stays unreadable is logged once.
     private string? lastProblem;
 
     private readonly record struct Finished(string BlockId, string RecordId, DateTimeOffset At);
@@ -61,7 +60,10 @@ public sealed class RexAppReceipts(
             .Where(a => a.DoneAt is not null)
             .Select(a => new Finished(a.BlockId, a.DoneRecordId, a.DoneAt!.Value))
             .ToHashSet();
-        if (asked.Count == 0) return [];
+        if (asked.Count == 0)
+        {
+            return finished.Count == 0 ? [] : Problem("Rex gave no time for the finished statuses");
+        }
         try
         {
             var current = stamp(path);
@@ -77,6 +79,9 @@ public sealed class RexAppReceipts(
             lastAsked = asked;
             if (current.Value.Length > MaxLength) return Problem($"{path} is {current.Value.Length} bytes, too large to read");
             var seen = Matches(asked);
+            // A matched agent is asked about again only when its mark was
+            // lost, and then it has to be found again in the same file.
+            lastAsked.RemoveWhere(a => seen.Contains(a.BlockId));
             lastProblem = null;
             return seen;
         }
