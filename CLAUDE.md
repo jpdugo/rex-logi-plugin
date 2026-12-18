@@ -132,6 +132,10 @@ Invariants to preserve:
 - **Receipts are Rex's private storage.** When the file, the key or its shape is missing, nothing
   is marked from receipts, the cause is logged once per streak, and agents opened in Rex itself
   stay filled green on purpose: that is how a Rex change shows. Do not add a fallback that hides it.
+- **The preferences file is read within bounds.** One non-blocking open, at most 4 MB from that
+  handle, and a link, a pipe or any file that cannot seek is refused, so a swapped or special file
+  cannot hang the poll. The parser caps the work of one parse, and a file past it is a format
+  problem like any other.
 - **The preferences file is read only when it can change a key**: some `done` agent is unseen,
   and the file changed or one of those agents was not looked up in the last read. Only the
   `receipts` list is decoded; `announcements` next to it holds prompt text and is never read.

@@ -44,7 +44,7 @@ public sealed class RexAppReceipts(
     private static readonly TimeSpan Tolerance = TimeSpan.FromMilliseconds(1);
 
     private readonly Func<string, FileStamp?> stamp = stamp ?? StampOf;
-    private readonly Func<string, byte[]> read = read ?? File.ReadAllBytes;
+    private readonly Func<string, byte[]> read = read ?? ReadBounded;
     private readonly string path = Path.Combine(
         home ?? Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), PreferencesUnderHome);
 
@@ -122,6 +122,27 @@ public sealed class RexAppReceipts(
         if (line != lastProblem) Log.Warning(line);
         lastProblem = line;
         return [];
+    }
+
+    // The size was checked with a stat, but the file can change after it, and a
+    // link or a special file has a size that says nothing. So this reads from
+    // one open handle, never more than the cap and never from a pipe, which
+    // would block the poll.
+    internal static byte[] ReadBounded(string path)
+    {
+        if (new FileInfo(path).LinkTarget is not null) throw new IOException($"{path} is a link, not the preferences file");
+        using var handle = NonBlocking.Open(path);
+        using var stream = new FileStream(handle, FileAccess.Read, bufferSize: 1, isAsync: false);
+        if (!stream.CanSeek) throw new IOException($"{path} is not a regular file");
+        var buffer = new byte[MaxLength + 1];
+        var filled = 0;
+        while (filled < buffer.Length)
+        {
+            var n = stream.Read(buffer, filled, buffer.Length - filled);
+            if (n == 0) return buffer[..filled];
+            filled += n;
+        }
+        throw new IOException($"{path} is more than {MaxLength} bytes, too large to read");
     }
 
     private static FileStamp? StampOf(string path)
