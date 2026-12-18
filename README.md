@@ -72,7 +72,9 @@ its key is filled green again. An agent counts as looked at in two ways:
 - **You had it on screen in the Rex app**, however you got there: the mouse,
   the keyboard, or because it finished while you were watching it. Rex has to
   be the front app; a pane that is showing behind another app does not count
-  until you come back to Rex. The key follows within about two seconds.
+  until you come back to Rex. The key can take a few seconds to follow: Rex
+  hands its record to macOS, which writes it to the preferences file a little
+  later, and the plugin only sees it once it is in the file.
 
 The second way reads the Rex app's own record of what you have seen, in its
 preferences file. Rex makes no promise about that record. If a Rex update
