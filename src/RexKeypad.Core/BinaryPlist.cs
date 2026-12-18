@@ -39,7 +39,6 @@ public sealed class BinaryPlist
         this.tableOffset = tableOffset;
     }
 
-    // The top object of the file, which for preferences is a dictionary.
     public static PlistNode Parse(byte[] data)
     {
         if (data.Length < HeaderLength + TrailerLength || !data.AsSpan(0, HeaderLength).SequenceEqual("bplist00"u8))
@@ -63,7 +62,6 @@ public sealed class BinaryPlist
         return new PlistNode(plist, plist.OffsetOf(top));
     }
 
-    // Where an object starts, from its number in the offset table.
     private long OffsetOf(long reference)
     {
         if (reference < 0 || reference >= objectCount) throw new PlistFormatException("a reference is past the last object");
@@ -164,7 +162,6 @@ public readonly struct PlistNode
         this.offset = offset;
     }
 
-    // The value under a dictionary's key, or null when it has no such key.
     public PlistNode? Get(string key) => plist.ValueAt(offset, key);
 
     public IEnumerable<PlistNode> Items() => plist.ItemsAt(offset);
