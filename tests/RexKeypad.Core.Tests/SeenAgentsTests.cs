@@ -27,6 +27,17 @@ public class SeenAgentsTests
         Assert.Equal("done", Assert.Single(seen.Apply([A("a", "done")])).Status);
     }
 
+    [Fact]
+    public void TheUnseenAreTheFinishedAgentsNobodyMarked()
+    {
+        var seen = new SeenAgents();
+        seen.Mark(A("a", "done"));
+
+        var unseen = seen.Unseen([A("a", "done"), A("b", "done"), A("c", "working"), A("d", "blocked")]);
+
+        Assert.Equal(["b"], unseen.Select(x => x.BlockId));
+    }
+
     // The poll applies the marks while key presses add them, on other threads.
     [Fact]
     public void MarkingWhileApplyingFromOtherThreadsIsSafeAndKeepsEveryMark()
