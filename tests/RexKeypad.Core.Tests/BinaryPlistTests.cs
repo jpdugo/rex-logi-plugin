@@ -97,4 +97,97 @@ public class BinaryPlistTests
 
         Assert.Throws<PlistFormatException>(() => Receipts(data));
     }
+
+    // Every key points at the same string, so a lookup that misses walks all
+    // of them: a file of two megabytes is a quarter of a million steps.
+    [Fact]
+    public void ALookupThatWalksAHugeDictionaryIsRefused()
+    {
+        var plist = new PlistBuilder();
+        var x = plist.String("x");
+        var refs = Enumerable.Repeat(x, 250_000).ToArray();
+        var top = plist.Dictionary(refs, refs);
+
+        var root = BinaryPlist.Parse(plist.Build(top));
+
+        Assert.Throws<PlistFormatException>(() => root.Get("missing"));
+    }
+
+    // One lookup is cheap; the same lookup on every item of a long array of
+    // references to one dictionary is not, and the work counts across them.
+    [Fact]
+    public void ManyCheapLookupsThatAddUpToTooMuchWorkAreRefused()
+    {
+        var plist = new PlistBuilder();
+        var x = plist.String("x");
+        var keys = Enumerable.Range(1, 5).Select(i => plist.String($"key{i}")).ToArray();
+        var item = plist.Dictionary(keys, [x, x, x, x, x]);
+        var top = plist.Array(Enumerable.Repeat(item, 100_000).ToArray());
+
+        var root = BinaryPlist.Parse(plist.Build(top));
+
+        Assert.Throws<PlistFormatException>(() => root.Items().Select(i => i.Get("missing")).ToList());
+    }
+
+    [Fact]
+    public void ALongStringReadOverAndOverIsRefused()
+    {
+        var plist = new PlistBuilder();
+        var key = plist.String("block");
+        var item = plist.Dictionary([key], [plist.String(new string('a', 100_000))]);
+        var top = plist.Array(Enumerable.Repeat(item, 100).ToArray());
+
+        var root = BinaryPlist.Parse(plist.Build(top));
+
+        Assert.Throws<PlistFormatException>(() => root.Items().Select(i => i.Get("block")?.AsString()).ToList());
+    }
+
+    [Theory]
+    [InlineData(-9e10)]
+    [InlineData(-6.4e10)]
+    [InlineData(3e11)]
+    [InlineData(1e12)]
+    [InlineData(double.NaN)]
+    public void ADateThatDateTimeOffsetCannotHoldIsAFormatError(double seconds)
+    {
+        var plist = new PlistBuilder();
+        var root = BinaryPlist.Parse(plist.Build(plist.Date(seconds)));
+
+        Assert.Throws<PlistFormatException>(() => root.AsDate());
+    }
+
+    [Theory]
+    [InlineData(-6.2e10)]
+    [InlineData(9e10)]
+    public void ADateNearTheEdgesOfTheRangeIsRead(double seconds)
+    {
+        var plist = new PlistBuilder();
+        var root = BinaryPlist.Parse(plist.Build(plist.Date(seconds)));
+
+        Assert.NotNull(root.AsDate());
+    }
+
+    // 2^61 offsets of 8 bytes come to 2^64 bytes, which wraps to zero.
+    [Fact]
+    public void AnObjectCountWhoseTableSizeWrapsAroundIsAFormatError()
+    {
+        var plist = new PlistBuilder();
+        var top = plist.String("x");
+
+        Assert.Throws<PlistFormatException>(() => BinaryPlist.Parse(plist.Build(top, objectCount: 1L << 61, offsetSize: 8)));
+    }
+
+    // The dictionary says 2^62 pairs, so the position of the value for the
+    // first key, 2^62 references on, wraps around to a valid place.
+    [Fact]
+    public void ADictionaryWhoseCountPutsItsValuesBeyondAnyFileIsAFormatError()
+    {
+        var plist = new PlistBuilder();
+        var key = plist.String("k");
+        var top = plist.DictionaryClaiming(1L << 62, [key], [key]);
+
+        var root = BinaryPlist.Parse(plist.Build(top));
+
+        Assert.Throws<PlistFormatException>(() => root.Get("k"));
+    }
 }

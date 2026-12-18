@@ -21,6 +21,11 @@ public sealed class BinaryPlist
     private const int TrailerLength = 32;
     private const int ExtendedCount = 0xF;
 
+    // A real preferences file takes a few thousand steps to read. A crafted one
+    // can make every lookup walk a million keys, so the work of one parse is
+    // capped and a file that goes past it is refused.
+    private const int StepBudget = 200_000;
+
     // Dates count seconds from the start of 2001, UTC.
     private static readonly DateTimeOffset Epoch = new(2001, 1, 1, 0, 0, 0, TimeSpan.Zero);
 
@@ -29,6 +34,7 @@ public sealed class BinaryPlist
     private readonly int referenceSize;
     private readonly long objectCount;
     private readonly long tableOffset;
+    private int steps;
 
     private BinaryPlist(byte[] data, int offsetSize, int referenceSize, long objectCount, long tableOffset)
     {
@@ -53,13 +59,29 @@ public sealed class BinaryPlist
             objectCount: (long)BinaryPrimitives.ReadUInt64BigEndian(trailer[8..]),
             tableOffset: (long)BinaryPrimitives.ReadUInt64BigEndian(trailer[24..]));
         var top = (long)BinaryPrimitives.ReadUInt64BigEndian(trailer[16..]);
+        // The table has to fit between its start and the trailer. The count is
+        // divided, not multiplied, so a huge one cannot wrap around to a small size.
         if (plist.offsetSize is < 1 or > 8 || plist.referenceSize is < 1 or > 8 || plist.objectCount < 1
             || plist.tableOffset < HeaderLength
-            || plist.tableOffset > data.Length - TrailerLength - plist.objectCount * plist.offsetSize)
+            || plist.tableOffset > data.Length - TrailerLength
+            || plist.objectCount > (data.Length - TrailerLength - plist.tableOffset) / plist.offsetSize)
         {
             throw new PlistFormatException("the trailer does not describe this file");
         }
         return new PlistNode(plist, plist.OffsetOf(top));
+    }
+
+    private void Spend(long cost)
+    {
+        steps += (int)Math.Min(cost, StepBudget);
+        if (steps > StepBudget) throw new PlistFormatException("the file takes too much work to read");
+    }
+
+    // A container's count has to fit the file, with perItem references to each
+    // item, so the positions computed from it cannot overflow.
+    private void CheckCount(long count, long body, int perItem)
+    {
+        if (count > (data.Length - body) / referenceSize / perItem) throw new PlistFormatException("the file ends early");
     }
 
     private long OffsetOf(long reference)
@@ -106,6 +128,8 @@ public sealed class BinaryPlist
     internal string? StringAt(long offset)
     {
         var (kind, count, body) = Header(offset);
+        // Decoding costs by the length, so a long string read again and again adds up.
+        Spend(1 + count / 16);
         return kind switch
         {
             0x5 => Encoding.ASCII.GetString(Bytes(body, count)),
@@ -118,18 +142,28 @@ public sealed class BinaryPlist
     {
         if (Bytes(offset, 1)[0] != 0x33) return null;
         var seconds = BinaryPrimitives.ReadDoubleBigEndian(Bytes(offset + 1, 8));
-        // Outside this range the ticks do not fit a date.
+        // Beyond this the ticks do not fit a long; short of it, a date can
+        // still be before year 1 or after year 9999, which AddTicks refuses.
         if (!(Math.Abs(seconds) < 1e11)) throw new PlistFormatException("a date is out of range");
-        return Epoch.AddTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
+        try
+        {
+            return Epoch.AddTicks((long)Math.Round(seconds * TimeSpan.TicksPerSecond));
+        }
+        catch (ArgumentOutOfRangeException)
+        {
+            throw new PlistFormatException("a date is out of range");
+        }
     }
 
     internal PlistNode? ValueAt(long offset, string key)
     {
         var (kind, count, body) = Header(offset);
         if (kind != 0xD) throw new PlistFormatException("a dictionary was expected");
+        CheckCount(count, body, 2);
         for (long i = 0; i < count; i++)
         {
-            if (StringAt(OffsetOf(ReadNumber(body + i * referenceSize, referenceSize))) == key)
+            Spend(1);
+            if (KeyAt(OffsetOf(ReadNumber(body + i * referenceSize, referenceSize)), key))
             {
                 return new PlistNode(this, OffsetOf(ReadNumber(body + (count + i) * referenceSize, referenceSize)));
             }
@@ -137,12 +171,22 @@ public sealed class BinaryPlist
         return null;
     }
 
+    // Whether the string at this offset is the key. Its length is compared
+    // first, so a key that cannot match is never decoded.
+    private bool KeyAt(long offset, string key)
+    {
+        var (kind, count, _) = Header(offset);
+        return kind is 0x5 or 0x6 && count == key.Length && StringAt(offset) == key;
+    }
+
     internal IEnumerable<PlistNode> ItemsAt(long offset)
     {
         var (kind, count, body) = Header(offset);
         if (kind != 0xA) throw new PlistFormatException("an array was expected");
+        CheckCount(count, body, 1);
         for (long i = 0; i < count; i++)
         {
+            Spend(1);
             yield return new PlistNode(this, OffsetOf(ReadNumber(body + i * referenceSize, referenceSize)));
         }
     }

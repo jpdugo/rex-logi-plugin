@@ -191,6 +191,28 @@ public class SeenReceiptsTests
         Assert.Equal(0, file.Reads);
     }
 
+    // Receipts whose date no DateTimeOffset can hold: a damaged file, not a
+    // read that failed, so it is not parsed again until it changes.
+    [Fact]
+    public void AReceiptWithADateOutOfRangeIsAFormatProblemAndTheFileIsNotParsedAgain()
+    {
+        var plist = new PlistBuilder();
+        var receipt = plist.Dictionary(
+            [plist.String("block"), plist.String("record"), plist.String("date")],
+            [plist.String(Block), plist.String(""), plist.Date(-9e10)]);
+        var seen = plist.Dictionary([plist.String("receipts")], [plist.Array(receipt)]);
+        var top = plist.Dictionary([plist.String("Workspace.programActivitySeen")], [seen]);
+        var file = new FakeFile { Content = plist.Build(top) };
+        var receipts = file.Receipts();
+        using var log = new LogCapture();
+
+        Assert.Empty(receipts.SeenAmong([Done(Block, DoneAt)]));
+        Assert.Empty(receipts.SeenAmong([Done(Block, DoneAt)]));
+
+        Assert.Equal(1, file.Reads);
+        Assert.Contains("not in the expected shape", Assert.Single(log.Warnings));
+    }
+
     [Fact]
     public void AProblemThatComesBackAfterAGoodReadIsLoggedAgainAndAGoodFileIsUsedAgain()
     {
