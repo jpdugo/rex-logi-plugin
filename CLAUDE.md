@@ -43,7 +43,7 @@ CI=true dotnet run --project tools/Images -- icon                     # regenera
 Two projects, split by whether code needs the Logi SDK:
 
 - `src/RexKeypad.Core/`: everything SDK-free: the reader, the agent list rule, the snapshot, the
-  tiles, the poll loop and PNG rendering. Tests (`tests/RexKeypad.Core.Tests`) and `tools/Images`
+  seen receipts with their binary property list reader, the tiles, the poll loop and PNG rendering. Tests (`tests/RexKeypad.Core.Tests`) and `tools/Images`
   reference it.
 - `src/RexKeypadPlugin/`: thin SDK glue. It does **not** reference RexKeypad.Core; it compiles its
   sources in (`<Compile Include="../RexKeypad.Core/*.cs" />`) so the plugin ships as one
@@ -72,7 +72,12 @@ Rex facts that shaped the reader: `rex.call` in a script returns nil for a refus
 raising; an empty Lua table prints as `{}`, not `[]`; `program_status` and `title` are block
 methods that need `session_id` and `block_id` in their arguments; the Rex app on this Mac is the app client whose
 `principal.kind` is `peer` (the local socket), which is the only one presses go to; a status record's `updated_at`
-changes with its message, so it cannot stand for the time of a status change.
+changes with its message, so it cannot stand for the time of a status change. The Rex app (not the
+server) records what the user has seen in `~/Library/Preferences/com.superlogical.rex.plist`, a
+binary property list, under `Workspace.programActivitySeen` → `receipts`: one entry per seen
+status with `block`, `record` (empty for the root record) and `date`, which is that status's
+`updated_at` cut to milliseconds. It writes one within a second of the pane being on screen while
+Rex is the front app, and none while Rex is behind another app.
 
 Runtime flow:
 
@@ -90,8 +95,10 @@ Runtime flow:
    presses, and hands the state to `SnapshotBuilder`. `AgentSet` keeps the panes with a status
    record, gives each the most urgent of its records and orders them blocked, done, working, idle;
    ties keep Rex's order. Before ordering, `SeenAgents` (held by `SnapshotBuilder`) turns each
-   finished agent the user opened from the keypad into `idle`, and drops the mark of any agent
-   that no longer reports `done` or is missing. `RecencyTracker` ranks the same agents for the
+   finished agent the user has seen into `idle`, and drops the mark of any agent that no longer
+   reports `done` or is missing. An agent is seen after an accepted key press, or when
+   `RexAppReceipts` finds the Rex app's receipt for its `done` status; the builder asks only about
+   `done` agents nobody has marked. `RecencyTracker` ranks the same agents for the
    Recent keys. A space is one window of one session, with the most urgent status among its
    agents and the agent a press goes to: its first blocked agent, else its first unseen `done`.
 4. A press goes `TileCommand.RunCommand` → `Tile.Press()`. Offline, every press only calls
@@ -118,9 +125,16 @@ Invariants to preserve:
 - **Recent ordering changes only on agent status changes, never on focus** (`RecencyTracker`),
   and `done` → `idle` (the user opened it from the keypad) is not a change, so keys don't reorder
   under the press that focused them. The block id identifies an agent.
-- **Seen is the plugin's, not Rex's.** Rex keeps `done` until the program reports something
-  else. The plugin marks an agent seen only after a press Rex accepted, never a `blocked` one,
-  and only in memory.
+- **Seen has two sources and one store.** Rex's server keeps `done` until the program reports
+  something else. The plugin marks an agent seen after a press Rex accepted, or when the Rex
+  app's preferences hold a receipt for its `done` status. Both land in `SeenAgents`, in memory
+  only, and never for a `blocked` agent. A press with Remote Control off marks nothing.
+- **Receipts are Rex's private storage.** When the file, the key or its shape is missing, nothing
+  is marked from receipts, the cause is logged once per streak, and agents opened in Rex itself
+  stay filled green on purpose: that is how a Rex change shows. Do not add a fallback that hides it.
+- **The preferences file is read only when it can change a key**: some `done` agent is unseen,
+  and the file changed or one of those agents was not looked up in the last read. Only the
+  `receipts` list is decoded; `announcements` next to it holds prompt text and is never read.
 - **Offline has one cause: the server cannot be read.** A closed Rex app is not offline; the keys
   keep showing status.
 - **Polling never starts the Rex server.**
@@ -141,7 +155,9 @@ Invariants to preserve:
 - Tests never start a real process, open an app or touch the Rex socket. They use
   `FakeProcessRunner` with a reply of the snapshot script in `Fixtures/` (captured from a live Rex,
   with ids and names replaced), `NoOpActivator`, and `FakeBackend` for the tiles and board, and
-  capture `RexKeypad.Log` with `LogCapture`.
+  capture `RexKeypad.Log` with `LogCapture`. They never read the real
+  preferences file either: `RexAppReceipts` takes its file access as functions, and
+  `Fixtures/rex-preferences.plist` has the file's shape with made-up content.
 
 Left out on purpose: sessions on remote hosts, Windows, a key that creates tabs or panes, following
 Rex's event stream instead of polling, and cycling panes with repeated Space presses (wanted next;

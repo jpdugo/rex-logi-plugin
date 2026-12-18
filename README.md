@@ -54,22 +54,30 @@ when pressed.
 |---|---|
 | Red, filled | **blocked**: the agent is waiting for you, or ended in an error |
 | Amber, filled | **working** |
-| Green, filled | **done**: the agent finished and you have not opened it from the keypad yet |
-| Green, outline | **idle**, or finished and already opened from the keypad |
+| Green, filled | **done**: the agent finished and you have not looked at it yet |
+| Green, outline | **idle**, or finished and already looked at |
 | Dark grey, dotted | nothing in this slot |
 | Dark red, dotted | **offline**: the Rex server cannot be reached |
 
-### Finished agents you have opened
+### Finished agents you have looked at
 
-Rex keeps an agent `done` until its program reports something else; it does
-not know whether you have read the result. So the plugin remembers each
-finished agent you open with an Agent, Recent or Space key and shows it as
-idle, until the agent reports a new status. When it finishes again, its key is
-filled green again.
+Rex keeps an agent `done` until its program reports something else. So the
+plugin works out which finished agents you have already looked at and shows
+them as idle, until the agent reports a new status. When it finishes again,
+its key is filled green again. An agent counts as looked at in two ways:
 
-A press counts only when Rex went to the agent. With the Rex app closed or
-Remote Control off, the key stays filled green. Opening an agent in Rex itself,
-with the mouse or keyboard, does not count: the plugin cannot see it.
+- **You opened it with an Agent, Recent or Space key.** The press counts only
+  when Rex went to the agent. With the Rex app closed or Remote Control off,
+  the key stays filled green.
+- **You had it on screen in the Rex app**, however you got there: the mouse,
+  the keyboard, or because it finished while you were watching it. Rex has to
+  be the front app; a pane that is showing behind another app does not count
+  until you come back to Rex. The key follows within about two seconds.
+
+The second way reads the Rex app's own record of what you have seen, in its
+preferences file. Rex makes no promise about that record. If a Rex update
+moves or changes it, agents you open in Rex itself stay filled green until you
+press their key, and the log says once what was missing.
 
 ### Which panes get a key
 
@@ -79,8 +87,8 @@ a plain shell, gets no Agent key; its window still gets a Space key.
 
 - The order is blocked, done, working, idle. Agents with the same status keep
   their place in Rex: session order, then window order, then pane order.
-- A finished agent you opened from the keypad sorts as idle, so pressing a
-  green filled Agent key moves that agent down the list.
+- A finished agent you have looked at sorts as idle, so pressing a green
+  filled Agent key, or opening that agent in Rex, moves it down the list.
 - A pane holding several status reports, such as an agent and a helper it
   started, shows the most urgent of them.
 - A state this plugin does not know shows as idle.
@@ -88,9 +96,8 @@ a plain shell, gets no Agent key; its window still gets a Space key.
   keys still reach the ones that were active most recently.
 
 The Recent keys move an agent up only when its status changes, never when you
-focus it, so a key does not move under the press that focused it. Opening a
-finished agent from the keypad shows it as idle; that does not count as a
-change either.
+focus it, so a key does not move under the press that focused it. Looking at
+a finished agent shows it as idle; that does not count as a change either.
 
 ### Labels
 
@@ -124,9 +131,12 @@ The log says once why Rex did not switch.
   press goes to the Rex app on this Mac.
 - **A key acts on what the last poll saw**, up to a second ago. If the pane or
   window closed in the meantime, the press does nothing and is logged.
-- **Which finished agents you opened is kept in memory only.** Restarting the
-  Plugin Service forgets it, and so does a poll that misses the agent, such as
-  one where its session could not be read: its key is filled green again.
+- **Which finished agents you opened from the keypad is kept in memory only.**
+  Restarting the Plugin Service forgets it, and so does a poll that misses the
+  agent, such as one where its session could not be read: its key is filled
+  green again, unless Rex's own record says you had it on screen.
+- **Seeing an agent in Rex depends on Rex's preferences file**, which Rex may
+  change in any update. See [Finished agents you have looked at](#finished-agents-you-have-looked-at).
 
 ## Not yet verified live
 
@@ -151,7 +161,11 @@ Log: `~/Library/Application Support/Logi/LogiPluginService/Logs/plugin_logs/RexK
 ## Privacy
 
 The plugin collects no data and has no network code. It runs the local `rex`
-command to read and focus, and `open -b` to bring Rex to the front.
+command to read and focus, and `open -b` to bring Rex to the front. It reads
+one file, the Rex app's preferences
+(`~/Library/Preferences/com.superlogical.rex.plist`), and from it only the
+list of statuses you have seen: a pane id, a record id and a time each. It
+keeps none of it and writes nothing there.
 
 ## Contributing
 
