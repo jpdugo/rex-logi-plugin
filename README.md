@@ -146,6 +146,9 @@ a keypad against a running Rex:
 - A second Rex app connected to the same server from another Mac: a press
   going to the Rex app on this Mac. Only one app was connected while the
   plugin was written.
+- A key turning to a green outline after you look at its agent in Rex without
+  pressing it. Rex's record was measured live and the plugin reads it
+  correctly, but the key itself has not been watched doing it.
 
 ## Troubleshooting
 
@@ -154,6 +157,7 @@ a keypad against a running Rex:
 | Every key shows a dark red dotted ring | The Rex server is not running, or the `rex` command is not where the plugin looks for it. Open Rex. The log names the path it tried: `~/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex`. |
 | A press brings Rex forward but it stays on another session | Turn on **Remote Control** in Rex (Settings, General). |
 | A press brings Rex forward and nothing else | The Rex app was closed when you pressed. Press again. |
+| A finished agent you opened in Rex with the mouse stays filled green | Rex must be the front app while the pane is showing. If it still stays green, a Rex update may have changed its record of seen statuses: the log says so once. Pressing the key still works. |
 | Keys are blank, or show a yellow warning mark, after an update | The Plugin Service is reloading the plugin, or still runs the earlier copy. Wait a few seconds. If they stay blank, restart the service: run `killall LogiPluginService`, then open `/Applications/Utilities/LogiPluginService.app` if it does not come back. |
 
 Log: `~/Library/Application Support/Logi/LogiPluginService/Logs/plugin_logs/RexKeypad.log`

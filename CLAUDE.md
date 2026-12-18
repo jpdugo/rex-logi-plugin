@@ -148,7 +148,7 @@ Invariants to preserve:
 - **Nothing that can hang holds the press queue.** Every `rex` call has a 3 s limit, and bringing
   Rex forward is never awaited.
 - **No macOS permission prompt and no network code.** The plugin runs only the local `rex` command
-  and `open`.
+  and `open`, and reads one file, the Rex app's preferences.
 - `RexKeypadApplication` (an empty `ClientApplication`) must exist or the service refuses to load
   the plugin with only "Cannot load plugin".
 - Key faces are 80×80 PNGs drawn without image libraries (`RingPng`).
