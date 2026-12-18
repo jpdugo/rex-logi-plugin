@@ -13,6 +13,13 @@ reviewing code, and update it when a change establishes or retires a rule.
   stalled external process or request there would block every later key
   press, so each such wait is bounded.
 
+## Files other programs write
+
+- A file the plugin reads but does not own is read within fixed limits: bytes
+  taken from one open handle, never from a pipe or a link, and work in the
+  parser capped. A size checked with a stat before the read, or a count
+  multiplied without a check, does not bound anything.
+
 ## Failure isolation
 
 - A failure in one tile stays in that tile. When a tile cannot be updated or

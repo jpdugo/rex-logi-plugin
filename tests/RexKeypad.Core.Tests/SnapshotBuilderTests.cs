@@ -246,6 +246,150 @@ public class SnapshotBuilderTests
         Assert.Null(Assert.Single(builder.Build(state).Spaces).Attention);
     }
 
+    // Stands in for the Rex app's receipts: says the user has looked at these
+    // blocks, and records which agents it was asked about.
+    private sealed class FakeReceipts(params string[] seen) : ISeenReceipts
+    {
+        public List<string[]> Asked { get; } = [];
+        public HashSet<string> Seen { get; } = [.. seen];
+
+        public IReadOnlyCollection<string> SeenAmong(IReadOnlyList<Agent> finished)
+        {
+            Asked.Add(finished.Select(a => a.BlockId).ToArray());
+            return Seen;
+        }
+    }
+
+    [Fact]
+    public void AFinishedAgentTheUserLookedAtInRexIsListedAsIdleBelowAWorkingOne()
+    {
+        var builder = new SnapshotBuilder(new FakeReceipts("a"));
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"), Pane("b", "working"), Pane("c", "done"))));
+
+        var snapshot = builder.Build(state);
+
+        Assert.Equal([("c", "done"), ("b", "working"), ("a", "idle")], snapshot.Agents.Select(a => (a.BlockId, a.Status)));
+        Assert.Equal("c", Assert.Single(snapshot.Spaces).Attention?.BlockId);
+    }
+
+    [Fact]
+    public void AnAgentSeenInRexThatReportsAnotherStatusIsFinishedAgainAndAskedAboutAgain()
+    {
+        var receipts = new FakeReceipts("a");
+        var builder = new SnapshotBuilder(receipts);
+        RexState At(string status) => State(Session("sa", "a", Win("w1", "logs", Pane("a", status))));
+
+        Assert.Equal("idle", Assert.Single(builder.Build(At("done")).Agents).Status);
+        builder.Build(At("working"));
+        receipts.Seen.Clear();
+
+        Assert.Equal("done", Assert.Single(builder.Build(At("done")).Agents).Status);
+        Assert.Equal([["a"], ["a"]], receipts.Asked);
+    }
+
+    [Fact]
+    public void OnlyFinishedAgentsNobodyHasMarkedAreAskedAbout()
+    {
+        var receipts = new FakeReceipts();
+        var builder = new SnapshotBuilder(receipts);
+        var state = State(Session("sa", "a", Win("w1", "logs",
+            Pane("pressed", "done"), Pane("unseen", "done"), Pane("b", "blocked"), Pane("w", "working"), Pane("i", "idle"))));
+
+        MarkSeen(builder, builder.Build(state), "pressed");
+        builder.Build(state);
+
+        Assert.Equal([["pressed", "unseen"], ["unseen"]], receipts.Asked);
+    }
+
+    [Fact]
+    public void WithNoFinishedAgentLeftUnseenRexIsNotAsked()
+    {
+        var receipts = new FakeReceipts("a");
+        var builder = new SnapshotBuilder(receipts);
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"), Pane("w", "working"))));
+
+        builder.Build(state);
+        builder.Build(state);
+
+        Assert.Single(receipts.Asked);
+    }
+
+    [Fact]
+    public void ABlockedAgentIsNeverSeenEvenWhenRexNamesIt()
+    {
+        var builder = new SnapshotBuilder(new FakeReceipts("b", "d"));
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("b", "blocked"), Pane("d", "done"))));
+
+        Assert.Equal([("b", "blocked"), ("d", "idle")], builder.Build(state).Agents.Select(a => (a.BlockId, a.Status)));
+    }
+
+    [Fact]
+    public void WhenRexNamesNothingAKeyPressStillMarksItsAgent()
+    {
+        var builder = new SnapshotBuilder(new FakeReceipts());
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"), Pane("b", "done"))));
+
+        MarkSeen(builder, builder.Build(state), "a");
+
+        Assert.Equal([("b", "done"), ("a", "idle")], builder.Build(state).Agents.Select(a => (a.BlockId, a.Status)));
+    }
+
+    [Fact]
+    public void BecomingSeenInRexDoesNotMoveAnAgentInRecent()
+    {
+        var receipts = new FakeReceipts();
+        var builder = new SnapshotBuilder(receipts);
+        RexState At(string statusA, string statusC) => State(Session("sa", "a", Win("w1", "logs",
+            Pane("a", statusA), Pane("b", "idle"), Pane("c", statusC))));
+
+        builder.Build(At("working", "done"));
+        Assert.Equal(["a", "c", "b"], builder.Build(At("blocked", "done")).Recent.Select(a => a.BlockId));
+
+        receipts.Seen.Add("c");
+        var seen = builder.Build(At("blocked", "done"));
+
+        Assert.Equal("idle", seen.Recent[1].Status);
+        Assert.Equal(["a", "c", "b"], seen.Recent.Select(a => a.BlockId));
+    }
+
+    private sealed class BrokenReceipts : ISeenReceipts
+    {
+        public IReadOnlyCollection<string> SeenAmong(IReadOnlyList<Agent> finished) => throw new InvalidOperationException("boom");
+    }
+
+    [Fact]
+    public void AReceiptSourceThatThrowsLeavesTheSnapshotBuiltAndIsLoggedOnceWhileItRepeats()
+    {
+        var builder = new SnapshotBuilder(new BrokenReceipts());
+        var state = State(Session("sa", "a", Win("w1", "logs", Pane("a", "done"))));
+        using var log = new LogCapture();
+
+        builder.Build(state);
+        var snapshot = builder.Build(state);
+
+        Assert.Equal("done", Assert.Single(snapshot.Agents).Status);
+        Assert.Contains("boom", Assert.Single(log.Errors));
+    }
+
+    // The whole chain on the captured files: Rex's reply, the app's
+    // preferences, and the keys' list.
+    [Fact]
+    public async Task TheCapturedReplyAndPreferencesShowTheAgentWithAReceiptAsSeen()
+    {
+        static string Fixture(string name) => Path.Combine(AppContext.BaseDirectory, "Fixtures", name);
+        const string command = "/home/test/Library/Application Support/com.superlogical.rex/RexServer/Versions/Current/Rex Server.app/Contents/MacOS/rex";
+        var runner = new FakeProcessRunner().Reply(0, File.ReadAllText(Fixture("snapshot-three-sessions.json")));
+        var cli = new RexCli(runner, path => path == command, "/home/test");
+        var receipts = new RexAppReceipts(
+            _ => new FileStamp(DateTime.UnixEpoch, 1), _ => File.ReadAllBytes(Fixture("rex-preferences.plist")), "/home/test");
+
+        var snapshot = new SnapshotBuilder(receipts).Build((await cli.ReadAsync())!);
+
+        Assert.Equal(
+            [("0013", "blocked"), ("0008", "done"), ("0010", "done"), ("0004", "idle"), ("0005", "idle"), ("0014", "idle")],
+            snapshot.Agents.Select(a => (a.BlockId[^4..], a.Status)));
+    }
+
     [Fact]
     public void TenthAgentIsListedButHasNoKey()
     {

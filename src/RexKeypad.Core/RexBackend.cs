@@ -15,7 +15,7 @@ public sealed class RexBackend(RexCli cli, SnapshotBuilder builder, IWindowActiv
     public static RexBackend CreateDefault()
     {
         var runner = new ProcessRunner();
-        return new RexBackend(new RexCli(runner), new SnapshotBuilder(), new WindowActivator(runner));
+        return new RexBackend(new RexCli(runner), new SnapshotBuilder(new RexAppReceipts()), new WindowActivator(runner));
     }
 
     public async Task<Snapshot?> GetSnapshotAsync()

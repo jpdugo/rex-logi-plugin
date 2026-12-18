@@ -46,7 +46,35 @@ public class RexCliTests
         var state = await Cli(runner).ReadAsync();
 
         var records = state!.Sessions[0].Windows[0].Panes[1].Records;
-        Assert.Equal([new RexStatusRecord(null, "idle"), new RexStatusRecord("leaf/reader", "idle")], records);
+        Assert.Equal([(null, "idle"), ("leaf/reader", "idle")], records.Select(r => (r.Id, r.State)));
+    }
+
+    [Fact]
+    public async Task ARecordCarriesTheInstantOfItsStatusWhateverTheOffsetItWasWrittenIn()
+    {
+        var runner = new FakeProcessRunner().Reply(0, ThreeSessions);
+
+        var state = await Cli(runner).ReadAsync();
+
+        var done = state!.Sessions[0].Windows[0].Panes[0].Records[0];
+        Assert.Equal(new DateTimeOffset(2026, 12, 15, 17, 49, 39, 360, 588, TimeSpan.Zero), done.UpdatedAt);
+    }
+
+    [Theory]
+    [InlineData("\"updated_at\": \"yesterday\",")]
+    [InlineData("\"updated_at\": 12,")]
+    [InlineData("")]
+    public async Task ARecordWhoseTimeIsMissingOrUnreadableStillCountsWithNoTime(string field)
+    {
+        var reply = $$"""
+            { "app_clients": {}, "sessions": [ { "session_id": "s", "label": "a", "windows": [ { "window_id": "w", "label": "l",
+              "blocks": [ { "block_id": "b", "label": "shell", "title": "t", "records": [ { {{field}} "state": "done" } ] } ] } ] } ] }
+            """;
+        var runner = new FakeProcessRunner().Reply(0, reply);
+
+        var state = await Cli(runner).ReadAsync();
+
+        Assert.Equal(new RexStatusRecord(null, "done"), Assert.Single(state!.Sessions[0].Windows[0].Panes[0].Records));
     }
 
     // An empty Lua table reaches the reader as `{}`, and a pane that is not a

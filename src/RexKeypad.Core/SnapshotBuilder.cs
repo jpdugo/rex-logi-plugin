@@ -4,8 +4,8 @@ namespace RexKeypad;
 
 // Turns one read of the Rex state into the lists the tiles show. It keeps the
 // recency tracker so Recent carries across reads, and the finished agents the
-// user has seen, which it shows as idle.
-public sealed partial class SnapshotBuilder
+// user has seen, from a key press or in the Rex app, which it shows as idle.
+public sealed partial class SnapshotBuilder(ISeenReceipts? receipts = null)
 {
     // Rex names a window it was not given a name `Window` plus eight hex digits.
     [GeneratedRegex("^Window [0-9a-f]{8}$")]
@@ -15,6 +15,10 @@ public sealed partial class SnapshotBuilder
 
     private readonly SeenAgents seen = new();
 
+    // Without one, only key presses mark agents seen.
+    private readonly ISeenReceipts receipts = receipts ?? new NoReceipts();
+    private string? receiptsFailure;
+
     // Called after a key press that Rex accepted opened the agent.
     public void MarkSeen(Agent agent) => seen.Mark(agent);
 
@@ -23,7 +27,9 @@ public sealed partial class SnapshotBuilder
         // A seen agent turns idle before ordering, so it sorts among idle
         // agents in Rex order, and Recent sees no status change: it treats
         // done and idle alike.
-        var agents = AgentSet.Order(seen.Apply(AgentSet.Collect(state)));
+        var reported = AgentSet.Collect(state);
+        MarkSeenInRex(reported);
+        var agents = AgentSet.Order(seen.Apply(reported));
         var spaces = state.Sessions
             .SelectMany(s => s.Windows.Select(w => ToSpace(s, w, agents)))
             .ToList();
@@ -33,6 +39,32 @@ public sealed partial class SnapshotBuilder
             Agents = agents,
             Recent = recency.Rank(agents, a => a.BlockId, a => a.Status),
         };
+    }
+
+    // A finished agent the user looked at in the Rex app is seen like one a
+    // key press opened. Only agents not yet marked are asked about, so a poll
+    // with nothing new to learn costs nothing.
+    private void MarkSeenInRex(IReadOnlyList<Agent> reported)
+    {
+        var unseen = seen.Unseen(reported);
+        if (unseen.Count == 0) return;
+        try
+        {
+            var inRex = receipts.SeenAmong(unseen);
+            foreach (var agent in unseen.Where(a => inRex.Contains(a.BlockId))) seen.Mark(agent);
+            receiptsFailure = null;
+        }
+        catch (Exception e)
+        {
+            // The keys still show what Rex reports; only key presses mark.
+            if (e.Message != receiptsFailure) Log.Error($"Could not ask which finished agents were seen in Rex: {e.Message}");
+            receiptsFailure = e.Message;
+        }
+    }
+
+    private sealed class NoReceipts : ISeenReceipts
+    {
+        public IReadOnlyCollection<string> SeenAmong(IReadOnlyList<Agent> finished) => [];
     }
 
     private static Space ToSpace(RexSession session, RexWindow window, IReadOnlyList<Agent> agents)

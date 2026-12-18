@@ -4,6 +4,16 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added
+
+- A finished agent you look at in the Rex app, with the mouse, the keyboard or
+  because it finished in front of you, now turns to a green outline like one
+  opened from the keypad. The plugin reads the Rex app's own record of seen
+  statuses from its preferences file. If Rex changes that record, only key
+  presses mark agents and the log says so once.
+
 ## [0.1.0] - 2026-12-13
 
 ### Added

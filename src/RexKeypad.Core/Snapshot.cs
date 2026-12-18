@@ -25,6 +25,12 @@ public sealed record Agent
     public string WindowId { get; init; } = "";
     public string Status { get; init; } = AgentStatus.Idle;
     public string Label { get; init; } = "";
+    // For a finished agent, the status record that says so and when it said
+    // it: what a receipt of the Rex app names. The id is empty for the pane's
+    // root record. DoneAt is null for any other status, and when Rex gave no
+    // time.
+    public string DoneRecordId { get; init; } = "";
+    public DateTimeOffset? DoneAt { get; init; }
 }
 
 // What the keys show on one poll. Agents holds the agents of every session,

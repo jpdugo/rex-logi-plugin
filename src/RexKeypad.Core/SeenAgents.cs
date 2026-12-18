@@ -1,10 +1,11 @@
 namespace RexKeypad;
 
-// Finished agents the user opened from the keypad. Rex keeps reporting `done`
-// until the agent's program says something else: it has no notion of "seen".
-// So the plugin remembers, by block id, each finished agent a key press opened,
-// and shows it as idle until it stops reporting `done` or goes away. Memory
-// only: a restart of the Plugin Service forgets every mark.
+// Finished agents the user has seen. Rex keeps reporting `done` until the
+// agent's program says something else: its server has no notion of "seen". So
+// the plugin remembers, by block id, each finished agent that a key press
+// opened or that the Rex app holds a receipt for, and shows it as idle until
+// it stops reporting `done` or goes away. Memory only: a restart of the Plugin
+// Service forgets every mark, and the next poll finds the receipts again.
 //
 // The poll applies the marks and the press queue adds them, on different
 // threads, so one lock guards the set.
@@ -18,6 +19,12 @@ public sealed class SeenAgents
     {
         if (agent.Status != AgentStatus.Done) return;
         lock (marked) marked.Add(agent.BlockId);
+    }
+
+    // The finished agents nobody has marked, as Rex reports them.
+    public IReadOnlyList<Agent> Unseen(IReadOnlyList<Agent> agents)
+    {
+        lock (marked) return agents.Where(a => a.Status == AgentStatus.Done && !marked.Contains(a.BlockId)).ToList();
     }
 
     // Takes the agents as Rex reports them. A mark ends when its agent reports
