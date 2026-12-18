@@ -19,7 +19,8 @@
               "label": "shell",
               "records": [
                 {
-                  "state": "done"
+                  "state": "done",
+                  "updated_at": "2026-12-15T14:49:39.360588-03:00"
                 }
               ],
               "title": "Fix login"
@@ -29,11 +30,13 @@
               "label": "notes.md",
               "records": [
                 {
-                  "state": "idle"
+                  "state": "idle",
+                  "updated_at": "2026-12-15T14:12:00.000000-03:00"
                 },
                 {
                   "id": "leaf/reader",
-                  "state": "idle"
+                  "state": "idle",
+                  "updated_at": "2026-12-15T14:13:00.000000-03:00"
                 }
               ],
               "title": "notes"
@@ -55,7 +58,8 @@
               "label": "shell",
               "records": [
                 {
-                  "state": "done"
+                  "state": "done",
+                  "updated_at": "2026-12-15T14:14:00.000000-03:00"
                 }
               ],
               "title": "Review API"
@@ -71,7 +75,8 @@
               "label": "shell",
               "records": [
                 {
-                  "state": "done"
+                  "state": "done",
+                  "updated_at": "2026-12-15T14:15:00.000000-03:00"
                 }
               ],
               "title": "Write docs"
@@ -98,7 +103,8 @@
               "label": "shell",
               "records": [
                 {
-                  "state": "blocked"
+                  "state": "blocked",
+                  "updated_at": "2026-12-15T14:16:00.000000-03:00"
                 }
               ],
               "title": "Run tests"
@@ -108,11 +114,13 @@
               "label": "shell",
               "records": [
                 {
-                  "state": "idle"
+                  "state": "idle",
+                  "updated_at": "2026-12-15T14:17:00.000000-03:00"
                 },
                 {
                   "id": "leaf/reader",
-                  "state": "idle"
+                  "state": "idle",
+                  "updated_at": "2026-12-15T14:18:00.000000-03:00"
                 }
               ],
               "title": "Plan release"

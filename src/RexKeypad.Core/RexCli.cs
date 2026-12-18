@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Globalization;
 using System.Text.Json;
 
 namespace RexKeypad;
@@ -169,7 +170,14 @@ public sealed class RexCli(IProcessRunner runner, Func<string, bool>? fileExists
         Text(block, "block_id") ?? "",
         Text(block, "label") ?? "",
         Text(block, "title") ?? "",
-        Items(block, "records").Select(r => new RexStatusRecord(Text(r, "id"), StateOf(Text(r, "state")))).ToList());
+        Items(block, "records")
+            .Select(r => new RexStatusRecord(Text(r, "id"), StateOf(Text(r, "state")), TimeOf(Text(r, "updated_at"))))
+            .ToList());
+
+    // A time Rex did not give, or one that does not parse, is no time: the
+    // record still counts.
+    private static DateTimeOffset? TimeOf(string? text) =>
+        DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.RoundtripKind, out var time) ? time : null;
 
     // An agent in error needs the person as much as a blocked one. Any state
     // this plugin does not know shows as idle, and each name is reported once.

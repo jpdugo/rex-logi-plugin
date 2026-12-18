@@ -18,5 +18,7 @@ public sealed record RexPane(string BlockId, string Label, string Title, IReadOn
 // One status a program reported. Id is null for the pane's root record and
 // names a nested one otherwise, as in `leaf/reader`. State is always one of
 // idle, working, blocked or done: the reader maps anything else before it
-// gets here.
-public sealed record RexStatusRecord(string? Id, string State);
+// gets here. UpdatedAt is when the program last reported, null when Rex gave
+// no time; it moves with the record's message too, so it is not the time the
+// state changed.
+public sealed record RexStatusRecord(string? Id, string State, DateTimeOffset? UpdatedAt = null);

@@ -28,15 +28,28 @@ public static class AgentSet
         state.Sessions
             .SelectMany(s => s.Windows.SelectMany(w => w.Panes.Select(p => (Session: s, Window: w, Pane: p))))
             .Where(x => x.Pane.Records.Count > 0)
-            .Select(x => new Agent
-            {
-                BlockId = x.Pane.BlockId,
-                SessionId = x.Session.SessionId,
-                WindowId = x.Window.WindowId,
-                Status = MostUrgent(x.Pane.Records.Select(r => r.State))!,
-                Label = LabelOf(x.Session, x.Pane),
-            })
+            .Select(x => ToAgent(x.Session, x.Window, x.Pane))
             .ToList();
+
+    private static Agent ToAgent(RexSession session, RexWindow window, RexPane pane)
+    {
+        var status = MostUrgent(pane.Records.Select(r => r.State))!;
+        // A pane can hold several finished records; the one reported last is
+        // the result the user has or has not looked at.
+        var done = status == AgentStatus.Done
+            ? pane.Records.Where(r => r.State == AgentStatus.Done).MaxBy(r => r.UpdatedAt ?? DateTimeOffset.MinValue)
+            : null;
+        return new Agent
+        {
+            BlockId = pane.BlockId,
+            SessionId = session.SessionId,
+            WindowId = window.WindowId,
+            Status = status,
+            Label = LabelOf(session, pane),
+            DoneRecordId = done?.Id ?? "",
+            DoneAt = done?.UpdatedAt,
+        };
+    }
 
     private static string LabelOf(RexSession session, RexPane pane)
     {
