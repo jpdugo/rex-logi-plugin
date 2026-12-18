@@ -9,7 +9,7 @@ displayName: Rex Keypad
 description: Live status tiles and one-press focus for the coding agents and windows of every Rex session on the MX Keypad.
 
 # The plugin's only version number: the build reads it from here.
-version: 0.1.0
+version: 0.2.0
 
 author: Juan P. Dugo
 copyright: Copyright © 2026 Juan P. Dugo
