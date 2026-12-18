@@ -99,9 +99,10 @@ public class BinaryPlistTests
     }
 
     // Every key points at the same string, so a lookup that misses walks all
-    // of them: a file of two megabytes is a quarter of a million steps.
+    // of them: a quarter of a million steps each time, and the work counts
+    // across lookups.
     [Fact]
-    public void ALookupThatWalksAHugeDictionaryIsRefused()
+    public void LookupsThatWalkAHugeDictionaryAreRefused()
     {
         var plist = new PlistBuilder();
         var x = plist.String("x");
@@ -110,7 +111,28 @@ public class BinaryPlistTests
 
         var root = BinaryPlist.Parse(plist.Build(top));
 
-        Assert.Throws<PlistFormatException>(() => root.Get("missing"));
+        Assert.Null(root.Get("missing"));
+        Assert.Throws<PlistFormatException>(() => Enumerable.Range(0, 10).Select(_ => root.Get("missing")).ToList());
+    }
+
+    // Rex's list of receipts only grows. One far longer than today's has to
+    // stay readable, or looking at agents in Rex would stop counting one day.
+    [Fact]
+    public void AListOfTensOfThousandsOfReceiptsIsReadWhole()
+    {
+        var plist = new PlistBuilder();
+        int[] keys = [plist.String("block"), plist.String("date"), plist.String("record")];
+        var record = plist.String("");
+        var items = Enumerable.Range(0, 30_000)
+            .Select(i => plist.Dictionary(keys, [plist.String($"block:01a00000-0000-7000-8000-{i:000000000000}"), plist.Date(i), record]))
+            .ToArray();
+
+        var read = BinaryPlist.Parse(plist.Build(plist.Array(items))).Items()
+            .Select(r => (r.Get("block")?.AsString(), r.Get("record")?.AsString(), r.Get("date")?.AsDate()))
+            .ToList();
+
+        Assert.Equal(30_000, read.Count);
+        Assert.Equal("block:01a00000-0000-7000-8000-000000029999", read[^1].Item1);
     }
 
     // One lookup is cheap; the same lookup on every item of a long array of
@@ -122,7 +144,7 @@ public class BinaryPlistTests
         var x = plist.String("x");
         var keys = Enumerable.Range(1, 5).Select(i => plist.String($"key{i}")).ToArray();
         var item = plist.Dictionary(keys, [x, x, x, x, x]);
-        var top = plist.Array(Enumerable.Repeat(item, 100_000).ToArray());
+        var top = plist.Array(Enumerable.Repeat(item, 400_000).ToArray());
 
         var root = BinaryPlist.Parse(plist.Build(top));
 
@@ -135,7 +157,7 @@ public class BinaryPlistTests
         var plist = new PlistBuilder();
         var key = plist.String("block");
         var item = plist.Dictionary([key], [plist.String(new string('a', 100_000))]);
-        var top = plist.Array(Enumerable.Repeat(item, 100).ToArray());
+        var top = plist.Array(Enumerable.Repeat(item, 400).ToArray());
 
         var root = BinaryPlist.Parse(plist.Build(top));
 

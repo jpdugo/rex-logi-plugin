@@ -134,15 +134,21 @@ public sealed class RexAppReceipts(
         using var handle = NonBlocking.Open(path);
         using var stream = new FileStream(handle, FileAccess.Read, bufferSize: 1, isAsync: false);
         if (!stream.CanSeek) throw new IOException($"{path} is not a regular file");
-        var buffer = new byte[MaxLength + 1];
+        // The buffer starts at the size the handle reports and grows only if
+        // the file turns out longer, so a small file never costs the whole cap.
+        var buffer = new byte[(int)Math.Clamp(stream.Length + 1, 4096, MaxLength + 1)];
         var filled = 0;
-        while (filled < buffer.Length)
+        while (true)
         {
+            if (filled == buffer.Length)
+            {
+                if (buffer.Length > MaxLength) throw new IOException($"{path} is more than {MaxLength} bytes, too large to read");
+                Array.Resize(ref buffer, (int)Math.Min(buffer.Length * 2L, MaxLength + 1));
+            }
             var n = stream.Read(buffer, filled, buffer.Length - filled);
             if (n == 0) return buffer[..filled];
             filled += n;
         }
-        throw new IOException($"{path} is more than {MaxLength} bytes, too large to read");
     }
 
     private static FileStamp? StampOf(string path)

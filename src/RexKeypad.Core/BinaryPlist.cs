@@ -21,10 +21,11 @@ public sealed class BinaryPlist
     private const int TrailerLength = 32;
     private const int ExtendedCount = 0xF;
 
-    // A real preferences file takes a few thousand steps to read. A crafted one
-    // can make every lookup walk a million keys, so the work of one parse is
-    // capped and a file that goes past it is refused.
-    private const int StepBudget = 200_000;
+    // A receipt takes about twenty steps to read, and Rex's list of them only
+    // grows, so the cap has to clear the largest list a file under the size
+    // limit can hold. A crafted file can still make every lookup walk a
+    // million keys; that is what the cap stops, within a fraction of a second.
+    private const int StepBudget = 2_000_000;
 
     // Dates count seconds from the start of 2001, UTC.
     private static readonly DateTimeOffset Epoch = new(2001, 1, 1, 0, 0, 0, TimeSpan.Zero);
